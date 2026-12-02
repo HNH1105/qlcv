@@ -204,6 +204,13 @@ model NhanVien {
   noiDungGiaoBanXuLy      NoiDungGiaoBanNguoiXuLy[]
   noiDungGiaoBanLogs      NoiDungGiaoBanLog[]       @relation("GiaoBanLogNguoiThucHien")
 
+  // MỚI — Lịch vắng mặt (công tác / nghỉ phép): 5 quan hệ ngược, tên quan hệ riêng "LichVangMat*"
+  lichVangMat        LichVangMat[] @relation("LichVangMatNhanVien")     // lịch vắng CỦA người này
+  lichVangMatTao     LichVangMat[] @relation("LichVangMatNguoiTao")     // lịch do người này nhập (kể cả nhập hộ)
+  lichVangMatCapNhat LichVangMat[] @relation("LichVangMatNguoiCapNhat")
+  lichVangMatDuyet   LichVangMat[] @relation("LichVangMatNguoiDuyet")   // dự phòng – chưa dùng
+  lichVangMatXoa     LichVangMat[] @relation("LichVangMatNguoiXoa")
+
   @@index([maPhong, thuTu])
   @@map("nhan_vien")
 }
@@ -659,4 +666,77 @@ model NoiDungGiaoBanLog {
 
   @@index([noiDungGiaoBanId, thoiGian])
   @@map("noi_dung_giao_ban_log")
+}
+
+// ==========================================================================================
+// ====================     LỊCH VẮNG MẶT (công tác / nghỉ phép) — MỚI      =================
+// ==========================================================================================
+// Mỗi lần vắng = 1 dòng, dù 1 buổi hay nhiều ngày, kéo qua mấy tuần cũng vậy: lưu ngày + buổi
+// bắt đầu, ngày + buổi kết thúc (gồm cả 2 đầu). Tải theo tuần = lấy các dòng có khoảng giao với
+// tuần đó (chỉ mục [tuNgay, denNgay]). Không trùng lịch của cùng 1 người: kiểm tra ở server, theo
+// từng buổi. Ràng buộc thứ tự ngày (kết thúc không trước bắt đầu) có thêm CHECK viết tay trong
+// migration — Prisma schema không khai báo được CHECK.
+// Duyệt: chưa dùng. Nhập xong là DA_DUYET; các trường duyệt để dành, bật quy trình duyệt sau này
+// không phải đổi cấu trúc. API cho bản đồ 3D chỉ trả lịch DA_DUYET, chưa xoá; không trả noiDung,
+// yKienDuyet.
+
+enum LoaiVangMat {
+  CONG_TAC   // Đi công tác
+  NGHI_PHEP  // Nghỉ phép
+  HOC_TAP    // Đi học, tập huấn
+  KHAC
+}
+
+enum BuoiTrongNgay {
+  SANG
+  CHIEU
+}
+
+enum TrangThaiVangMat {
+  CHO_DUYET  // dự phòng — khi bật quy trình duyệt
+  DA_DUYET   // hiện tại: nhập xong là DA_DUYET
+  TU_CHOI    // dự phòng
+  DA_HUY     // dự phòng — huỷ một lịch có thật nhưng vẫn giữ lịch sử (khác xoá mềm do nhập nhầm)
+}
+
+model LichVangMat {
+  id      Int         @id @default(autoincrement())
+  maNV    String      @map("ma_nv") // người vắng
+  loai    LoaiVangMat
+
+  tuNgay  DateTime      @map("tu_ngay") @db.Date
+  tuBuoi  BuoiTrongNgay @default(SANG) @map("tu_buoi")
+  denNgay DateTime      @map("den_ngay") @db.Date
+  denBuoi BuoiTrongNgay @default(CHIEU) @map("den_buoi")
+
+  diaDiem String? @map("dia_diem") // nơi đến — ngắn; gửi sang bản đồ 3D (chỉ công tác, học tập)
+  noiDung String? @map("noi_dung") @db.Text // nội dung / ghi chú — chỉ xem trong QLCV
+
+  // ===== DUYỆT (dự phòng, chưa dùng) =====
+  trangThai    TrangThaiVangMat @default(DA_DUYET) @map("trang_thai")
+  nguoiDuyetId String?          @map("nguoi_duyet_id")
+  duyetLuc     DateTime?        @map("duyet_luc")
+  yKienDuyet   String?          @map("y_kien_duyet") @db.Text
+
+  // ===== QUẢN LÝ — cùng quy ước KeHoachTuan =====
+  nguoiTaoId     String   @map("nguoi_tao_id") // người nhập (tự nhập hoặc nhập hộ)
+  taoLuc         DateTime @default(now()) @map("tao_luc")
+  nguoiCapNhatId String?  @map("nguoi_cap_nhat_id")
+  ngayCapNhat    DateTime @updatedAt @map("ngay_cap_nhat")
+
+  isDeleted  Boolean   @default(false) @map("is_deleted")
+  xoaLuc     DateTime? @map("xoa_luc")
+  nguoiXoaId String?   @map("nguoi_xoa_id")
+
+  nhanVien     NhanVien  @relation("LichVangMatNhanVien", fields: [maNV], references: [maNV])
+  nguoiTao     NhanVien  @relation("LichVangMatNguoiTao", fields: [nguoiTaoId], references: [maNV])
+  nguoiCapNhat NhanVien? @relation("LichVangMatNguoiCapNhat", fields: [nguoiCapNhatId], references: [maNV])
+  nguoiDuyet   NhanVien? @relation("LichVangMatNguoiDuyet", fields: [nguoiDuyetId], references: [maNV])
+  nguoiXoa     NhanVien? @relation("LichVangMatNguoiXoa", fields: [nguoiXoaId], references: [maNV])
+
+  @@index([tuNgay, denNgay])
+  @@index([maNV, tuNgay])
+  @@index([trangThai])
+  @@index([isDeleted])
+  @@map("lich_vang_mat")
 }
