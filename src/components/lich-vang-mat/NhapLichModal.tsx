@@ -34,6 +34,7 @@ import {
   type NhanVienGon,
 } from "@/lib/lich-vang-mat/chung";
 import { loiThanThien } from "@/lib/giao-ban/loi-than-thien";
+import ChonNgay from "./ChonNgay";
 
 type Kieu = "nuaNgay" | "caNgay" | "nhieuNgay";
 
@@ -124,6 +125,9 @@ export default function NhapLichModal({
   }, [kieu, ngay, buoi, tu, tuB, den, denB]);
 
   const ngayMin = toS(toN(homNay) - SO_NGAY_NHAP_LUI);
+  // Ngày nhỏ nhất chọn được trên lịch: Admin không giới hạn; sửa lịch dài ngày đang diễn ra thì vẫn
+  // giữ được ngày bắt đầu cũ (lịch bấm chọn sẽ tự bỏ ngày đang có nếu ngày đó nhỏ hơn minDate).
+  const minTu = isAdmin ? undefined : sua && sua.tuNgay < ngayMin ? sua.tuNgay : ngayMin;
   const loi = useMemo(() => {
     if (!maNV) return "Chọn người vắng.";
     if (!khoang) return "Chọn ngày.";
@@ -267,7 +271,7 @@ export default function NhapLichModal({
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
               <label className={NHAN}>Ngày</label>
-              <input type="date" value={ngay} min={isAdmin ? undefined : ngayMin} onChange={(e) => setNgay(e.target.value)} className={INPUT} />
+              <ChonNgay value={ngay} minDate={minTu} onChange={setNgay} className={INPUT} />
             </div>
             {kieu === "nuaNgay" && (
               <div>
@@ -287,13 +291,7 @@ export default function NhapLichModal({
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="space-y-2">
               <label className={NHAN}>Từ ngày</label>
-              <input
-                type="date"
-                value={tu}
-                min={isAdmin ? undefined : ngayMin}
-                onChange={(e) => setTu(e.target.value)}
-                className={INPUT}
-              />
+              <ChonNgay value={tu} minDate={minTu} onChange={setTu} className={INPUT} />
               <div className="flex gap-2">
                 <Chip chon={tuB === "SANG"} onClick={() => setTuB("SANG")} className="flex-1">
                   Từ sáng
@@ -305,7 +303,7 @@ export default function NhapLichModal({
             </div>
             <div className="space-y-2">
               <label className={NHAN}>Đến ngày</label>
-              <input type="date" value={den} min={tu || undefined} onChange={(e) => setDen(e.target.value)} className={INPUT} />
+              <ChonNgay value={den} minDate={tu || undefined} onChange={setDen} className={INPUT} />
               <div className="flex gap-2">
                 <Chip chon={denB === "SANG"} onClick={() => setDenB("SANG")} className="flex-1">
                   Hết buổi sáng

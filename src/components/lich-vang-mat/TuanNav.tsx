@@ -1,15 +1,14 @@
 "use client";
 
 // Thanh chọn tuần dùng chung cho trang Lịch công tác cá nhân và trang Tra cứu lịch công tác:
-// ← Tuần trước | [Tuần N, năm ▾] | Tuần sau → | Tuần này | Đến ngày [date]
+// ← Tuần trước | [Tuần N, năm ▾] | Tuần sau → | Tuần này | Xem ngày [date]
 // Dùng lại đúng WeekSelect của phần Kế hoạch/Báo cáo để người dùng quen tay.
 
 import WeekSelect from "@/components/ca-nhan/WeekSelect";
+import ChonNgay from "./ChonNgay";
 import {
   homNayVN,
   laChuoiNgay,
-  ngayThang,
-  ngayThangNam,
   thuHaiCuaTuan,
   toN,
   tuanCuaNgay,
@@ -50,20 +49,22 @@ export default function TuanNav({
           Tuần này
         </button>
       )}
-      <label className="flex h-[42px] items-center gap-2 rounded-lg border border-gray-300 bg-white px-3 text-sm text-gray-500 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-400">
-        Đến ngày
-        <input
-          type="date"
-          aria-label="Đến tuần có ngày"
-          className="bg-transparent text-sm text-gray-700 outline-none dark:text-gray-200"
-          onChange={(e) => {
-            if (laChuoiNgay(e.target.value)) den(toN(e.target.value));
+      <label
+        title="Chọn 1 ngày bất kỳ để chuyển tới tuần có ngày đó"
+        className="flex h-[42px] cursor-pointer items-center gap-2 rounded-lg border border-gray-300 bg-white pl-3 text-sm text-gray-500 hover:border-brand-300 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-400"
+      >
+        Xem ngày
+        <ChonNgay
+          value=""
+          hienSoTuan
+          xoaSauKhiChon
+          placeholder="Chọn ngày…"
+          onChange={(v) => {
+            if (laChuoiNgay(v)) den(toN(v));
           }}
+          className="h-full w-[110px] cursor-pointer bg-transparent pr-3 text-sm text-gray-700 outline-none placeholder:text-gray-400 dark:text-gray-200"
         />
       </label>
-      <span className="text-xs text-gray-400">
-        {ngayThang(n0)} – {ngayThangNam(n0 + 6)}
-      </span>
     </div>
   );
 }
