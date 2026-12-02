@@ -122,6 +122,7 @@ function getNavItems(quyen?: string): NavItem[] {
       subItems: [
         { name: "Kế hoạch", path: "/ca-nhan/ke-hoach", pro: false },
         { name: "Báo cáo", path: "/ca-nhan/bao-cao", pro: false },
+        { name: "Lịch công tác", path: "/ca-nhan/lich-cong-tac", pro: false }, // MỚI — nhập lịch công tác / nghỉ phép
 
         ...(isLanhDao
           ? [
@@ -190,6 +191,7 @@ const SearchItems: NavItem[] = [
       { name: "Kế hoạch", path: "/tra-cuu/ke-hoach", pro: false },
       { name: "Báo cáo", path: "/tra-cuu/bao-cao", pro: false },
        { name: "Nhiệm vụ", path: "/nhiem-vu/tra-cuu", pro: false },
+      { name: "Lịch công tác", path: "/tra-cuu/lich-cong-tac", pro: false }, // MỚI — ai vắng trong tuần
     ],
   },
   {
