@@ -8,6 +8,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import ToastProvider, { useToast } from "@/components/ca-nhan/ToastProvider";
+import { useAuth } from "@/context/AuthContext";
 import {
   getDanhSachCanBo,
   getLichVangMatTuan,
@@ -55,8 +56,11 @@ function BoardContent() {
   const [chiTiet, setChiTiet] = useState<LichVangMatRow | null>(null);
 
   // ---- Theo phòng ----
-  const [maPhong, setMaPhong] = useState("");
-  const [chiNguoiVang, setChiNguoiVang] = useState(true);
+  // Mặc định mở đúng phòng của người đang đăng nhập và hiện đủ người trong phòng;
+  // muốn xem cả đơn vị thì chọn "Tất cả các phòng" (nên tick "Chỉ hiện người có lịch vắng").
+  const user = useAuth();
+  const [maPhong, setMaPhong] = useState(user?.maPhong ?? "");
+  const [chiNguoiVang, setChiNguoiVang] = useState(false);
   const [duLieu, setDuLieu] = useState<TraCuuTheoPhong | null>(null);
   const [dangTaiPhong, setDangTaiPhong] = useState(true);
   const lanTaiPhong = useRef(0);
@@ -73,7 +77,13 @@ function BoardContent() {
     setDangTaiPhong(true);
     getTraCuuLichVangMatTheoPhong(nam, tuan, maPhong || undefined)
       .then((kq) => {
-        if (lan === lanTaiPhong.current) setDuLieu(kq);
+        if (lan !== lanTaiPhong.current) return;
+        // Phòng mặc định không còn trong danh mục (đã ngừng hoạt động) → về "Tất cả các phòng"
+        if (maPhong && !kq.phongs.some((p) => p.maPhong === maPhong)) {
+          setMaPhong("");
+          return;
+        }
+        setDuLieu(kq);
       })
       .catch((e) => {
         if (lan === lanTaiPhong.current) show("error", "Không tải được lịch", loiThanThien(e));
@@ -93,7 +103,8 @@ function BoardContent() {
     getDanhSachCanBo()
       .then((ds) => {
         setCanBos(ds);
-        if (!maNV && ds.length) setMaNV(ds[0].maNV);
+        // Mặc định xem lịch của chính mình
+        if (!maNV && ds.length) setMaNV(ds.some((x) => x.maNV === user?.maNV) ? user!.maNV : ds[0].maNV);
       })
       .catch((e) => show("error", "Không tải được danh sách cán bộ", loiThanThien(e)));
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -298,6 +309,21 @@ function BangTheoPhong({
   const nHomNay = toN(duLieu.homNay);
   const ngays = [0, 1, 2, 3, 4, 5, 6].map((i) => n0 + i);
 
+  // Khung bảng cao vừa đúng phần màn hình còn lại (tối thiểu 360px) → danh sách dài thì chỉ cuộn
+  // bên trong khung, không phải cuộn cả trang. Tính lại sau mỗi lần vẽ và khi đổi cỡ cửa sổ.
+  const khungRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    function tinhChieuCao() {
+      const el = khungRef.current;
+      if (!el) return;
+      const top = el.getBoundingClientRect().top + window.scrollY;
+      el.style.maxHeight = `${Math.max(360, Math.round(window.innerHeight - top - 24))}px`;
+    }
+    tinhChieuCao();
+    window.addEventListener("resize", tinhChieuCao);
+    return () => window.removeEventListener("resize", tinhChieuCao);
+  });
+
   const theoNguoi = new Map<string, LichVangMatRow[]>();
   for (const r of duLieu.rows) {
     if (!namTrongTuan(r, n0)) continue;
@@ -322,31 +348,41 @@ function BangTheoPhong({
   }
 
   return (
-    <div className="overflow-x-auto rounded-lg border border-gray-200 dark:border-white/[0.05]">
-      <table className="w-full min-w-[960px] table-fixed border-collapse text-sm">
+    // Khung cuộn riêng: danh sách dài thì chỉ phần cán bộ cuộn, dòng ngày (thead) và cột tên luôn đứng yên;
+    // dòng tên phòng dính ngay dưới dòng ngày để luôn biết đang xem phòng nào.
+    <div
+      ref={khungRef}
+      className="max-h-[max(360px,calc(100dvh-280px))] overflow-auto rounded-lg border border-gray-200 dark:border-white/[0.05]"
+    >
+      <table className="w-full min-w-[960px] table-fixed border-separate border-spacing-0 text-sm">
         <colgroup>
-          <col className="w-[190px]" />
+          <col className="w-[150px] sm:w-[190px]" />
           {ngays.map((n) => (
             <col key={n} />
           ))}
         </colgroup>
         <thead>
           <tr>
-            <th className="sticky left-0 z-10 border-b border-gray-200 bg-gray-50 px-3 py-2 text-left text-xs font-medium text-gray-500 dark:border-white/[0.05] dark:bg-gray-900 dark:text-gray-400">
+            <th className="sticky left-0 top-0 z-30 h-[50px] border-b border-gray-200 bg-gray-50 px-3 py-1.5 text-left text-xs font-medium text-gray-500 dark:border-white/[0.05] dark:bg-gray-900 dark:text-gray-400">
               Cán bộ
             </th>
             {ngays.map((n, i) => (
               <th
                 key={n}
-                className={`border-b border-l border-gray-200 px-2 py-2 text-center text-xs font-medium dark:border-white/[0.05] ${
+                className={`sticky top-0 z-20 h-[50px] border-b border-l border-gray-200 px-2 py-1.5 text-center dark:border-white/[0.05] ${
                   n === nHomNay
                     ? "bg-brand-500 text-white"
                     : i >= 5
-                      ? "bg-gray-100 text-gray-500 dark:bg-white/5 dark:text-gray-400"
-                      : "bg-gray-50 text-gray-700 dark:bg-white/[0.03] dark:text-gray-200"
+                      ? "bg-gray-100 text-gray-500 dark:bg-gray-800 dark:text-gray-400"
+                      : "bg-gray-50 text-gray-700 dark:bg-gray-900 dark:text-gray-200"
                 }`}
               >
-                {THU[i]} {ngayThang(n)}
+                {/* 2 dòng giống bảng trang Cá nhân: thứ (đậm) ở trên, ngày (nhỏ) ở dưới */}
+                <div className="text-sm font-semibold leading-5">{THU[i]}</div>
+                <div className="text-xs font-normal leading-4 opacity-80">
+                  {ngayThang(n)}
+                  {n === nHomNay ? " · Hôm nay" : ""}
+                </div>
               </th>
             ))}
           </tr>
@@ -356,9 +392,11 @@ function BangTheoPhong({
             <tr key={`g-${g.tenPhong}`}>
               <td
                 colSpan={8}
-                className="border-b border-gray-200 bg-gray-50/70 px-3 py-1.5 text-xs font-semibold uppercase tracking-wide text-gray-600 dark:border-white/[0.05] dark:bg-white/[0.02] dark:text-gray-300"
+                className="sticky top-[50px] z-[15] border-b border-gray-200 bg-gray-100 px-3 py-1.5 text-xs font-semibold uppercase tracking-wide text-gray-600 dark:border-white/[0.05] dark:bg-gray-800 dark:text-gray-300"
               >
-                {gi + 1}/ {g.tenPhong}
+                <span className="sticky left-3">
+                  {gi + 1}/ {g.tenPhong}
+                </span>
               </td>
             </tr>,
             ...g.ds.map((x) => {

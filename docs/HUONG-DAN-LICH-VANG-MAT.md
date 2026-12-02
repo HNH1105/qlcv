@@ -212,7 +212,7 @@ Mới:
 - `prisma/migrations/20261201093000_lich_vang_mat/migration.sql` — tạo bảng + CHECK thứ tự ngày.
 - `src/lib/lich-vang-mat/chung.ts` — tính buổi, kiểm tra trùng, câu mô tả, quyền, tách mục API.
 - `src/lib/actions/lich-vang-mat.ts` — đọc / tạo / sửa / xoá (server).
-- `src/components/lich-vang-mat/` — `TuanNav`, `LichTuanCaNhan`, `NhapLichModal`, `ChiTietLichModal`, `LichCongTacCaNhanBoard`, `TraCuuLichCongTacBoard`.
+- `src/components/lich-vang-mat/` — `TuanNav`, `ChonNgay` (ô ngày có lịch bấm chọn), `LichTuanCaNhan`, `NhapLichModal`, `ChiTietLichModal`, `LichCongTacCaNhanBoard`, `TraCuuLichCongTacBoard`.
 - `src/app/(admin)/ca-nhan/lich-cong-tac/page.tsx`, `src/app/(admin)/tra-cuu/lich-cong-tac/page.tsx`.
 - `src/app/api/vang-mat/route.ts`.
 - `docs/HUONG-DAN-LICH-VANG-MAT.md` (file này).
