@@ -9,6 +9,24 @@ import { useEffect, useRef } from "react";
 import flatpickr from "flatpickr";
 import { Vietnamese } from "flatpickr/dist/l10n/vn";
 import "flatpickr/dist/flatpickr.css";
+import "./ChonNgay.css";
+
+// Lịch có cột số tuần: globals.css đẩy hàng "T2 … CN" xuống (mt-6 mb-4) nhưng không đẩy cột số tuần
+// → số tuần nằm lệch lên 1 hàng so với các ngày (tuần 49 nằm ngang hàng tên thứ, hàng cuối không có
+// số). Đo rồi canh lại mỗi lần mở lịch: chữ "Tuần" ngang hàng tên thứ, số tuần ngang hàng ngày.
+function canhCotSoTuan(fp: flatpickr.Instance) {
+  const nhan = fp.weekWrapper?.querySelector<HTMLElement>(".flatpickr-weekday");
+  const so = fp.weekNumbers;
+  const thu = fp.weekdayContainer;
+  const ngay = fp.daysContainer;
+  if (!nhan || !so || !thu || !ngay) return;
+  nhan.style.marginTop = "0px";
+  so.style.marginTop = "0px";
+  const t = thu.getBoundingClientRect();
+  const n = nhan.getBoundingClientRect();
+  nhan.style.marginTop = `${Math.round(t.top + t.height / 2 - (n.top + n.height / 2))}px`;
+  so.style.marginTop = `${Math.round(ngay.getBoundingClientRect().top - so.getBoundingClientRect().top)}px`;
+}
 
 export default function ChonNgay({
   value,
@@ -17,7 +35,6 @@ export default function ChonNgay({
   placeholder = "Chọn ngày",
   className = "",
   hienSoTuan = false,
-  xoaSauKhiChon = false,
 }: {
   value: string; // "" hoặc "yyyy-mm-dd"
   onChange: (value: string) => void;
@@ -25,7 +42,6 @@ export default function ChonNgay({
   placeholder?: string;
   className?: string;
   hienSoTuan?: boolean; // hiện cột số tuần (ISO) bên trái lịch
-  xoaSauKhiChon?: boolean; // chọn xong thì để trống lại (dùng cho ô "Xem ngày" — chỉ để nhảy tuần)
 }) {
   const inputRef = useRef<HTMLInputElement>(null);
   const fpRef = useRef<flatpickr.Instance | null>(null);
@@ -42,10 +58,17 @@ export default function ChonNgay({
       altInput: true,
       altFormat: "d/m/Y",
       allowInput: false,
-      locale: { ...Vietnamese, firstDayOfWeek: 1 },
+      locale: { ...Vietnamese, firstDayOfWeek: 1, weekAbbreviation: "Tuần" },
       weekNumbers: hienSoTuan,
       defaultDate: value || undefined,
       minDate: minDate || undefined,
+      // Class riêng cho lịch có cột số tuần — ChonNgay.css thu nhỏ lịch này cho vừa màn hình điện thoại
+      onReady: (_d, _s, inst) => {
+        if (hienSoTuan) inst.calendarContainer.classList.add("lich-co-so-tuan");
+      },
+      onOpen: (_d, _s, inst) => {
+        if (hienSoTuan) canhCotSoTuan(inst);
+      },
       // globals.css tô mọi ngày cùng màu đậm (!important) nên ngày không chọn được trông như thường —
       // tô mờ riêng các ngày đó (style inline !important thắng được CSS chung, không sửa CSS chung).
       onDayCreate: (_d, _s, _fp, ngay: HTMLElement) => {
@@ -54,10 +77,9 @@ export default function ChonNgay({
           ngay.style.setProperty("cursor", "not-allowed", "important");
         }
       },
-      onChange: (_dates, dateStr, inst) => {
+      onChange: (_dates, dateStr) => {
         if (!dateStr) return;
         onChangeRef.current(dateStr);
-        if (xoaSauKhiChon) setTimeout(() => inst.clear(false), 0);
       },
     });
     return () => {
@@ -67,14 +89,15 @@ export default function ChonNgay({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // value đổi từ BÊN NGOÀI (VD: đổi kiểu Nửa ngày → Nhiều ngày) thì cập nhật lại lịch
+  // value đổi từ BÊN NGOÀI (VD: đổi kiểu Nửa ngày → Nhiều ngày, hoặc ô "Xem ngày" trống lại khi
+  // chuyển tuần bằng nút khác) thì cập nhật lại lịch
   useEffect(() => {
     const fp = fpRef.current;
-    if (!fp || xoaSauKhiChon) return;
+    if (!fp) return;
     if (fp.input.value === value) return;
     if (value) fp.setDate(value, false);
     else fp.clear(false);
-  }, [value, xoaSauKhiChon]);
+  }, [value]);
 
   useEffect(() => {
     fpRef.current?.set("minDate", minDate || "");
