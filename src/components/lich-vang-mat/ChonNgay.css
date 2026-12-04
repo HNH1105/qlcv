@@ -1,0 +1,31 @@
+/* Lịch chọn ngày CÓ cột số tuần (ô "Xem ngày" của trang Lịch công tác).
+   Chỉ áp cho lịch mang class lich-co-so-tuan (ChonNgay.tsx gắn vào) — không đụng các ô ngày khác.
+
+   Thêm cột số tuần làm lịch rộng ~390px, quá bề ngang điện thoại: trang bị kéo lệch sang ngang khi
+   lịch mở, chọn ngày xong lịch đóng thì trang giật về. Trên màn hình hẹp thu lịch còn ~330px. */
+@media (max-width: 420px) {
+  .flatpickr-calendar.lich-co-so-tuan {
+    width: auto !important; /* màn < 375px flatpickr giữ bề rộng cố định 307px → cắt mất cột CN */
+    padding: 12px !important;
+  }
+  .flatpickr-calendar.lich-co-so-tuan .flatpickr-days,
+  .flatpickr-calendar.lich-co-so-tuan .dayContainer {
+    width: 266px !important;
+    min-width: 266px !important;
+    max-width: 266px !important;
+  }
+  .flatpickr-calendar.lich-co-so-tuan .flatpickr-day {
+    max-width: 38px;
+    height: 38px;
+    line-height: 38px;
+  }
+  /* Mũi tên tháng trước/sau: globals.css đặt theo lề 20px, lề lịch nay còn 12px */
+  .flatpickr-calendar.lich-co-so-tuan .flatpickr-months .flatpickr-prev-month.flatpickr-prev-month {
+    top: 20px !important;
+    left: 20px !important;
+  }
+  .flatpickr-calendar.lich-co-so-tuan .flatpickr-months .flatpickr-next-month.flatpickr-next-month {
+    top: 20px !important;
+    right: 20px !important;
+  }
+}

@@ -242,13 +242,15 @@ export default function KeHoachBaoCaoItemCard({
         {/* min-w-0 + break-words: chặn tràn chữ trên mobile khi nội dung/ghi chú dài, không có
             khoảng trắng để wrap tự nhiên (link dài, số liệu dài...) */}
         <div className="min-w-0 flex-1">
+          {/* Nhãn "KH/BC Phòng" đặt ĐẦU đoạn: đoạn này bị cắt còn 3 dòng (line-clamp-3), trước đây nhãn
+              nằm cuối nên nội dung dài (nhất là trên điện thoại) là nhãn bị cắt mất luôn. */}
           <p className="line-clamp-3 break-words text-sm text-gray-800 dark:text-white/90">
-            {row.noiDung}
             {row.laCuaPhong && (
-              <span className="ml-2 inline-block rounded-full bg-purple-100 px-2.5 py-0.5 align-middle text-xs font-medium text-purple-700 dark:bg-purple-500/15 dark:text-purple-400">
+              <span className="mr-1.5 inline-block whitespace-nowrap rounded-full bg-purple-100 px-2.5 py-0.5 align-middle text-xs font-medium text-purple-700 dark:bg-purple-500/15 dark:text-purple-400">
                 {isKeHoach ? "KH Phòng" : "BC Phòng"}
               </span>
             )}
+            {row.noiDung}
           </p>
 
           {row.ketQua && (

@@ -2,6 +2,9 @@
 
 Ghi ngày 01/12/2026. Nhánh git: `nhap-lich-cong-tac`.
 
+> **Trạng thái 02/12/2026: ĐÃ TRIỂN KHAI.** Đã sao lưu, đã áp migration lên Supabase, bản mới đã lên Vercel
+> (`https://qlcvsyt.vercel.app`), API cho mô hình 3D đã bật khoá. Nhật ký triển khai: **mục 9**. Các chỉnh giao diện sau khi chạy thật: **mục 10**.
+
 Chức năng gồm 3 phần:
 - **Cá nhân → Lịch công tác**: nhập / sửa / xoá lịch đi công tác, nghỉ phép, học tập, khác.
 - **Tra cứu → Lịch công tác**: xem ai vắng trong tuần, theo phòng hoặc theo cá nhân (chỉ xem).
@@ -227,3 +230,50 @@ Mới:
 - Xoá là xoá mềm (`is_deleted`), có lưu người xoá và thời điểm.
 - Trạng thái duyệt: chưa bật, nhập xong là `DA_DUYET`. Các cột duyệt để dành cho sau này.
 - API: chỉ lịch `DA_DUYET`, chưa xoá, giao với khoảng `from`–`to` (mặc định hôm nay → +30 ngày, giờ Việt Nam). Lịch có nửa ngày ở đầu/cuối được tách thành nhiều mục, mỗi mục 1 `session`. `note` chỉ là nơi đến của Công tác / Học tập. Không bao giờ trả `noiDung`, `yKienDuyet`. Lỗi: 401 sai khoá, 400 sai tham số, 503 chưa đặt khoá.
+
+---
+
+## 9. Nhật ký triển khai (02/12/2026)
+
+| Bước | Kết quả |
+|---|---|
+| Sao lưu | `D:\BKDB\qlcv-truoc-lich-vang-mat.dump` (319 KB, `pg_dump` 18.7, máy chủ Supabase chạy Postgres **17.6**, `--schema=public`). Kiểm tra: đủ **18** bảng `TABLE DATA` (17 bảng QLCV + `_prisma_migrations`), `nhan_vien` **86** dòng, `ke_hoach_tuan` khớp số trên Supabase (~2.000). |
+| `npx prisma migrate status` | 9 migration, chỉ thiếu `20261201093000_lich_vang_mat` → đúng như dự kiến. |
+| `npx prisma migrate deploy` | Đã áp. Bảng `lich_vang_mat` đã có dữ liệu lịch thật (trang Tra cứu hiện "Hôm nay vắng 1 người – Công tác 1"). |
+| Vercel (bản chính thức) | `https://qlcvsyt.vercel.app`. API: `https://qlcvsyt.vercel.app/api/vang-mat`. |
+| Khoá API | Đặt `VANG_MAT_API_KEY` ở Vercel → Settings → Environment Variables (**Production**) rồi **Redeploy**. Mở API bằng trình duyệt trả `{"error":"Sai hoặc thiếu X-API-Key"}` = **đúng** (trình duyệt không có khoá). |
+| Mô hình 3D | Cloudflare đặt `VANG_MAT_KEY` (giống hệt `VANG_MAT_API_KEY`) + `VANG_MAT_URL` = `https://qlcvsyt.vercel.app/api/vang-mat`, cả 2 dạng **Secret**. Xem `D:\code\soyte3D\docs\API-LICH-VANG-MAT.md` mục 8. |
+
+Bài học:
+- Đổi biến môi trường trên Vercel thì phải **Redeploy** mới có hiệu lực. API trả `503 … thiếu VANG_MAT_API_KEY` = chưa đặt khoá hoặc chưa deploy lại.
+- Khoá phải **giống hệt** hai bên (Vercel `VANG_MAT_API_KEY` ↔ Cloudflare `VANG_MAT_KEY`), không thừa dấu cách. Đổi khoá thì đổi cả 2 nơi.
+- Hai thư mục: Claude ghi code vào **`D:\code\qlcv`**; người dùng chạy / deploy từ **`D:\SYT\qlcv`** (Claude không với tới được) → sau mỗi lần sửa phải chép file từ `D:\code\qlcv` sang (hoặc commit + `git pull`).
+
+## 10. Chỉnh giao diện sau khi chạy thật (02/12/2026)
+
+- **Tra cứu → Theo phòng**:
+  - Khung bảng cao vừa phần màn hình còn lại: danh sách dài thì **chỉ phần cán bộ cuộn**; dòng ngày đứng yên ở trên, cột tên đứng yên bên trái, tên phòng dính ngay dưới dòng ngày.
+  - Dòng ngày 2 dòng giống trang Cá nhân: thứ (đậm) / ngày (nhỏ), cột hôm nay ghi thêm "· Hôm nay". Điện thoại: cột tên hẹp lại 150 px.
+  - **Mặc định mở đúng phòng của người đăng nhập**, hiện đủ người (ô "Chỉ hiện người có lịch vắng" không tick). Tab "Theo cá nhân" mặc định là chính mình.
+- **Thanh chọn tuần**: bỏ dòng khoảng ngày "30/11 – 06/12/2026" nằm lơ lửng (dễ đọc nhầm); ô "Đến ngày" đổi thành **"Xem ngày"** có lịch bấm chọn (kèm số tuần), chọn xong chuyển tới tuần đó *(từ 04/12: ô giữ lại ngày vừa chọn — xem mục 11)*.
+- **Ô chọn ngày** (form nhập lịch + "Xem ngày"): `src/components/lich-vang-mat/ChonNgay.tsx` dùng flatpickr (cùng thư viện ô "Hạn xử lý"), lịch tiếng Việt, hiện dd/mm/yyyy, tuần bắt đầu Thứ 2; ngày không được chọn (quá 7 ngày về trước, trước "Từ ngày") bị tô mờ.
+  - Lý do: `globals.css` của dự án **ẩn biểu tượng lịch** của ô ngày trình duyệt (`::-webkit-calendar-picker-indicator`) → ô `type="date"` bấm vào không hiện lịch.
+  - Ô gốc phải khai báo `type="hidden"`: React 19 xoá thuộc tính `type` mà flatpickr đặt mỗi lần vẽ lại → hiện thành 2 ô ngày.
+- File đã đổi thêm: `TuanNav.tsx`, `NhapLichModal.tsx`, `TraCuuLichCongTacBoard.tsx`, mới `ChonNgay.tsx`.
+
+Việc còn để ý (chưa làm, chưa ai yêu cầu):
+- Ô "Hạn xử lý" bên Nhiệm vụ (`src/components/ca-nhan/HanXuLyInput.tsx`) có thể dính cùng lỗi React 19 ở trên (sau khi chọn hạn hiện thêm 1 ô `yyyy-mm-dd`). Chưa thử để xác nhận; sửa chỉ 1 dòng (`type="hidden"` cho ô gốc).
+- Trang đăng nhập `https://qlcvsyt.vercel.app` đang ghi công khai mật khẩu mặc định → nên nhắc cán bộ đổi mật khẩu hoặc bỏ dòng đó.
+
+## 11. Sửa giao diện điện thoại (04/12/2026)
+
+Đã thử trên khung điện thoại giả lập 360 / 390 / 412 px (và màn rộng 1280 px) bằng chính các component này.
+
+- **Nhãn "KH Phòng" / "BC Phòng" mất khi nội dung dài** (`src/components/ca-nhan/KehoachBaoCaoItemCard.tsx`): nội dung bị cắt còn 3 dòng (`line-clamp-3`) mà nhãn nằm cuối nội dung nên bị cắt theo. Nhãn chuyển lên **đầu** nội dung → luôn thấy, trên mọi màn hình.
+- **Thanh chọn tuần giật khi chọn ngày ở tuần sau / tương lai** (`TuanNav.tsx`): nút "Tuần này" lúc hiện lúc ẩn (chỉ hiện khi đang xem tuần khác) nên vừa chuyển tuần là nút bật ra, đẩy ô "Xem ngày" sang chỗ khác. Nay nút **luôn có mặt**, chỉ mờ đi khi đang ở tuần này. Điện thoại xếp cố định 2 hàng: `← [Tuần ▾] →` / `Tuần này` + `Xem ngày` (giãn hết bề ngang). Đo lại: đổi tuần không còn xô lệch vị trí nào.
+- **Lịch có cột số tuần rộng quá màn điện thoại** (~390 px): trang bị kéo ngang khi lịch mở, chọn xong lịch đóng thì giật về; màn < 375 px còn bị cắt mất cột CN. File mới `src/components/lich-vang-mat/ChonNgay.css` (chỉ áp cho lịch có cột số tuần, class `lich-co-so-tuan`) thu lịch còn ~330 px trên màn ≤ 420 px.
+- **Số tuần lệch 1 hàng** so với các ngày (tuần 49 nằm ngang hàng tên thứ, hàng cuối không có số) — do `globals.css` đẩy hàng "T2…CN" xuống mà không đẩy cột tuần. `ChonNgay.tsx` đo và canh lại mỗi lần mở lịch; chữ "Wk" đổi thành "Tuần".
+- **Ô "Xem ngày" hiện ngày vừa chọn** (dd/mm/yyyy) thay vì để trống. Chuyển tuần bằng nút khác (← → / Tuần này / chọn tuần) thì ô trống lại. Bỏ tuỳ chọn `xoaSauKhiChon` của `ChonNgay` (không còn chỗ nào dùng).
+- Ô "Xem ngày" có ở **cả 2 trang Lịch công tác** (Cá nhân và Tra cứu — `TuanNav` chỉ dùng ở 2 trang này). Phần Kế hoạch / Báo cáo không có ô này (chỉ dùng `WeekSelect`, không đổi).
+
+File đổi: `KehoachBaoCaoItemCard.tsx`, `TuanNav.tsx`, `ChonNgay.tsx`, mới `ChonNgay.css`. Không đổi `globals.css`, không đổi dữ liệu.
