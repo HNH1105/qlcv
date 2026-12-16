@@ -37,6 +37,8 @@ Migration lần này (`20261216090000_tai_lieu_su_kien`) **chỉ tạo mới**: 
 | `prisma/migrations/20261216090000_tai_lieu_su_kien/migration.sql` | Mới |
 | `src/lib/tai-lieu/chung.ts` | Mới – kiểu, hằng, kiểm tra link, quyền |
 | `src/lib/actions/tai-lieu.ts` | Mới – Server Actions |
+| `src/lib/tai-lieu/qr-logo.ts` | Mới – vẽ mã QR có logo Sở Y tế ở giữa (mức sửa lỗi H) |
+| `public/images/logo/logo-syt-qr.png` | Mới – logo nhỏ để chèn vào giữa mã QR |
 | `src/components/tai-lieu/*.tsx` (5 file) | Mới – bảng danh sách, form nhập, hộp duyệt, hộp mã QR |
 | `src/app/(admin)/tai-lieu/page.tsx` | Mới – trang `/tai-lieu` |
 | `src/layout/AppSidebar.tsx` | Sửa: thêm 2 dòng menu (có ghi chú "MỚI") |
