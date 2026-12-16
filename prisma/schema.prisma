@@ -740,3 +740,65 @@ model LichVangMat {
   @@index([isDeleted])
   @@map("lich_vang_mat")
 }
+
+
+// ==========================================================================================
+// ====================  MỚI – TÀI LIỆU TẬP HUẤN / CUỘC HỌP (QR) – 12/2026  =================
+// ==========================================================================================
+// TÍNH NĂNG MỚI – chỉ THÊM ở cuối file, không sửa model cũ nào.
+// 1 sự kiện (tập huấn, cuộc họp, hội nghị) = 1 dòng. Link tài liệu lưu trong cột JSONB taiLieu
+// dạng [{ ten, url, loai: "drive" | "video" | "link" }], tối đa 30 link. KHÔNG lưu file.
+// KHÔNG khoá ngoại: người tạo / sửa / duyệt chỉ lưu ma_nv → không phải thêm quan hệ vào NhanVien.
+// Trang công khai (sytvl.pages.dev) KHÔNG đọc bảng này trực tiếp: chỉ đọc qua 2 hàm trong schema
+// riêng "cong_khai" (tạo bằng SQL viết tay trong migration 20261216090000_tai_lieu_su_kien).
+// Ràng buộc CHECK + RLS + schema cong_khai cũng nằm trong migration đó (Prisma không khai báo được).
+// Gỡ bỏ toàn bộ: xem docs/HUONG-DAN-TAI-LIEU.md, mục "Gỡ bỏ".
+
+// Thêm loại sau này: 1 migration "ALTER TYPE ... ADD VALUE", không mất dữ liệu.
+// "Có ghi hình" KHÔNG phải loại – suy ra từ link loai = "video".
+enum LoaiSuKien {
+  TAP_HUAN // "Tập huấn"
+  HOP // "Cuộc họp"
+  HOI_NGHI // "Hội nghị – Hội thảo"
+  KHAC // "Khác"
+}
+
+enum TrangThaiTaiLieu {
+  NHAP // đang soạn – chỉ người tạo + admin thấy
+  CHO_DUYET // chuyên viên đã gửi, chờ admin duyệt
+  TRA_LAI // admin trả lại (xem yKienDuyet), sửa rồi gửi lại
+  DA_DANG // đã đăng – trang công khai mở được
+}
+
+model TaiLieuSuKien {
+  id      Int        @id @default(autoincrement())
+  ma      String     @unique @db.VarChar(8) // mã trong QR – 8 ký tự, không bao giờ đổi, không cấp lại
+  loai    LoaiSuKien @default(TAP_HUAN)
+  tieuDe  String     @map("tieu_de") @db.VarChar(300)
+  tuNgay  DateTime   @map("tu_ngay") @db.Date
+  denNgay DateTime?  @map("den_ngay") @db.Date // null = diễn ra trong 1 ngày
+  gio     String?    @db.VarChar(5) // "08:00"
+  diaDiem String?    @map("dia_diem") @db.VarChar(200)
+  noiDung String?    @map("noi_dung") @db.VarChar(5000)
+  taiLieu Json       @default("[]") @map("tai_lieu") // [{ ten, url, loai }]
+
+  trangThai     TrangThaiTaiLieu @default(NHAP) @map("trang_thai")
+  congKhai      Boolean          @default(true) @map("cong_khai") // true: hiện trên danh sách; false: chỉ ai có QR/link
+  dangLuc       DateTime?        @map("dang_luc") // lần đầu DA_DANG → sắp xếp "Mới đăng"
+  doiNoiDungLuc DateTime?        @map("doi_noi_dung_luc") // lần cuối đổi nội dung / link SAU KHI đăng → nhãn "Tài liệu cập nhật lúc…"
+  banSua        Json?            @map("ban_sua") // BẢN SỬA CHỜ DUYỆT của tài liệu đã đăng (null = không có).
+  // Trang công khai KHÔNG BAO GIỜ đọc banSua → vẫn hiện bản cũ tới khi admin duyệt bản sửa.
+
+  nguoiTao     String    @map("nguoi_tao") // ma_nv, không khoá ngoại
+  taoLuc       DateTime  @default(now()) @map("tao_luc")
+  nguoiCapNhat String?   @map("nguoi_cap_nhat")
+  capNhatLuc   DateTime  @updatedAt @map("cap_nhat_luc") // mọi thay đổi (kể cả duyệt) – chỉ dùng trong QLCV
+  nguoiDuyet   String?   @map("nguoi_duyet")
+  duyetLuc     DateTime? @map("duyet_luc")
+  yKienDuyet   String?   @map("y_kien_duyet") @db.VarChar(500) // lý do trả lại – KHÔNG bao giờ ra trang công khai
+  xoaLuc       DateTime? @map("xoa_luc") // xoá mềm; null = chưa xoá; quá 90 ngày thì xoá hẳn
+
+  @@index([trangThai, tuNgay])
+  @@index([nguoiTao])
+  @@map("tai_lieu_su_kien")
+}
