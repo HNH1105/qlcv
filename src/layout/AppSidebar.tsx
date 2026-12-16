@@ -38,6 +38,12 @@ const adminItems: NavItem[] = [
     name: "Quản lý người dùng",
     path: "/nguoi-dung",
   },
+  // MỚI – Tài liệu họp / tập huấn (QR): admin duyệt tài liệu chuyên viên gửi
+  {
+    icon: <ListIcon />,
+    name: "Duyệt tài liệu",
+    path: "/tai-lieu?tab=cho-duyet",
+  },
   // {
   //   icon: <TableIcon />,
   //   name: "Quản lý danh mục",
@@ -241,6 +247,13 @@ const SearchItems: NavItem[] = [
         pro: false,
       },
     ],
+  },
+
+  // MỚI – Tài liệu họp / tập huấn (QR): mọi cán bộ nhập, gửi duyệt; trang công khai sytvl.pages.dev
+  {
+    icon: <FileIcon />,
+    name: "Tài liệu họp – tập huấn",
+    path: "/tai-lieu",
   },
 ];
 
