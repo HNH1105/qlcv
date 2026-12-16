@@ -18,9 +18,18 @@ import {
   PlugInIcon,
   TableIcon,
   UserCircleIcon,
-  FileIcon
+  FileIcon,
+  FolderIcon, // MỚI – menu chính "Tài liệu cuộc họp"
 } from "../icons/index";
 import SidebarWidget from "./SidebarWidget";
+
+// MỚI – icon loa cho menu "Thông báo chạy chữ" (file icons/bell.svg có sẵn bị fill="none" nên không hiện hình)
+const LoaIcon = () => (
+  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d="M3.5 10.5v3a1 1 0 0 0 1 1H7l5 4.25V5.25L7 9.5H4.5a1 1 0 0 0-1 1Z" />
+    <path d="M15.75 9.25a3.9 3.9 0 0 1 0 5.5M18.5 6.5a7.8 7.8 0 0 1 0 11" />
+  </svg>
+);
 
 type NavItem = {
   name: string;
@@ -43,6 +52,12 @@ const adminItems: NavItem[] = [
     icon: <ListIcon />,
     name: "Duyệt tài liệu",
     path: "/tai-lieu?tab=cho-duyet",
+  },
+  // MỚI – Thông báo chạy chữ: admin cấu hình dải chữ đỏ chạy trên đầu trang
+  {
+    icon: <LoaIcon />,
+    name: "Thông báo chạy chữ",
+    path: "/thong-bao-chay",
   },
   // {
   //   icon: <TableIcon />,
@@ -184,6 +199,17 @@ function getNavItems(quyen?: string): NavItem[] {
         { name: "Danh sách giao ban tuần", path: "/giao-ban", pro: false },
       ],
     },
+
+    // MỚI – Tài liệu cuộc họp (tách thành menu chính, nằm dưới Check list Giao ban tuần).
+    // Mọi cán bộ: tạo link tài liệu họp / tập huấn → gửi admin duyệt → có mã QR (trang sytvl.pages.dev).
+    // Admin duyệt ở mục "Quản trị → Duyệt tài liệu" (giữ nguyên).
+    {
+      icon: <FolderIcon />,
+      name: "Tài liệu cuộc họp",
+      subItems: [
+        { name: "Tạo link tài liệu họp", path: "/tai-lieu", pro: false },
+      ],
+    },
   ];
 }
 // ==========================================================================================
@@ -249,12 +275,7 @@ const SearchItems: NavItem[] = [
     ],
   },
 
-  // MỚI – Tài liệu họp / tập huấn (QR): mọi cán bộ nhập, gửi duyệt; trang công khai sytvl.pages.dev
-  {
-    icon: <FileIcon />,
-    name: "Tài liệu họp – tập huấn",
-    path: "/tai-lieu",
-  },
+  // MỚI – mục "Tài liệu họp – tập huấn" đã chuyển lên menu chính "Tài liệu cuộc họp" (dưới Check list Giao ban tuần)
 ];
 
 type MenuType = "main" | "others" | "admin";

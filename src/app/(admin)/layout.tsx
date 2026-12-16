@@ -4,6 +4,9 @@ import { AuthProvider } from "@/context/AuthContext";
 import AdminShell from "@/layout/AdminShell";
 import { NavProgressProvider } from "@/components/providers/NavProgressProvider";
 import Footer from "@/components/common/Footer";
+// MỚI – Thông báo chạy chữ (dải chữ đỏ dưới thanh đầu trang)
+import { Suspense } from "react";
+import ThongBaoChayServer from "@/components/thong-bao-chay/ThongBaoChayServer";
 
 export default async function AdminLayout({
   children,
@@ -21,7 +24,16 @@ export default async function AdminLayout({
       <NavProgressProvider>
         <div className="flex min-h-screen flex-col">
           <div className="flex-1">
-            <AdminShell>{children}</AdminShell>
+            <AdminShell
+              // MỚI – Thông báo chạy chữ: tải song song, không làm chậm trang
+              thongBao={
+                <Suspense fallback={null}>
+                  <ThongBaoChayServer maPhong={session.maPhong} />
+                </Suspense>
+              }
+            >
+              {children}
+            </AdminShell>
           </div>
 
           <Footer />
