@@ -41,6 +41,7 @@ Migration lần này (`20261216090000_tai_lieu_su_kien`) **chỉ tạo mới**: 
 | `src/app/(admin)/tai-lieu/page.tsx` | Mới – trang `/tai-lieu` |
 | `src/layout/AppSidebar.tsx` | Sửa: thêm 2 dòng menu (có ghi chú "MỚI") |
 | `package.json` | Sửa: thêm `qrcode` + `@types/qrcode` |
+| `yarn.lock` | Tự cập nhật khi chạy `yarn install` (phải đưa lên cùng) |
 | `docs/HUONG-DAN-TAI-LIEU.md` | Mới – file này |
 
 ---
@@ -54,11 +55,14 @@ chỉ đổi tên file sao lưu thành `qlcv-truoc-tai-lieu.dump`. Chạy câu S
 
 ## 3. Áp migration
 
-Tắt `npm run dev` nếu đang chạy.
+Tắt `yarn dev` / `npm run dev` nếu đang chạy.
+
+> Dự án dùng **Yarn** (file `yarn.lock` là bản đang được cập nhật; `package-lock.json` là file cũ của mẫu giao diện, không dùng).
+> Chạy `yarn --version` trước: thường ra **3.x** (đúng bản đã tạo `yarn.lock`). Ra 1.x hoặc 4.x → dừng lại, gửi số phiên bản để hỏi trước. **Không** chạy `npm install` cho dự án này.
 
 ```powershell
 cd D:\code\qlcv
-npm install
+yarn install
 npx prisma migrate status
 ```
 
@@ -74,7 +78,9 @@ npx prisma generate
 
 - `deploy` → `Applying migration 20261216090000_tai_lieu_su_kien` … `All migrations have been successfully applied.`
 - `status` → `Database schema is up to date!`
-- `generate` lỗi `EPERM` → tắt hết cửa sổ `npm run dev` / terminal VS Code rồi chạy lại.
+- `generate` lỗi `EPERM` → tắt hết cửa sổ `yarn dev` / terminal VS Code rồi chạy lại.
+- `yarn install` sẽ thêm `qrcode` vào **`yarn.lock`** → file này phải được đưa lên cùng code. Thiếu nó, Vercel build lỗi
+  *"The lockfile would have been modified by this install, which is explicitly forbidden"*.
 
 Chạy lại câu SQL đếm số dòng: các bảng cũ phải **y hệt** trước.
 
@@ -83,7 +89,7 @@ Chạy lại câu SQL đếm số dòng: các bảng cũ phải **y hệt** trư
 ## 4. Chạy thử trên máy
 
 ```powershell
-npm run dev
+yarn dev
 ```
 
 Đăng nhập → menu **Tài liệu họp – tập huấn** (nhóm "Tra cứu - Tiện ích"). Admin sẽ thấy dải vàng *"Chưa đặt địa chỉ trang công khai"* –
@@ -137,7 +143,7 @@ Làm theo file **`README.md` trong `tai-lieu-syt-ma-nguon.zip`** (mục 1). Tóm
 
 1. Vercel → project QLCV → Settings → Environment Variables → thêm `TAI_LIEU_URL` = `https://sytvl.pages.dev`
    (đúng địa chỉ Cloudflare cấp ở mục 6, **không** có dấu `/` ở cuối) → Save.
-2. Chép các file ở mục 1 (kèm `package-lock.json` mới sau `npm install`) sang `D:\SYT\qlcv` như mọi lần → đưa lên.
+2. Chép các file ở mục 1 (kèm **`yarn.lock`** mới sau `yarn install`) sang `D:\SYT\qlcv` như mọi lần → đưa lên.
 3. Vercel → Deployments → **Redeploy** (để nhận biến mới).
 
 ---
