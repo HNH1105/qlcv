@@ -8,8 +8,10 @@ import React from "react";
 
 export default function AdminShell({
   children,
+  thongBao, // MỚI – dải thông báo chạy chữ (hiện ngay dưới thanh đầu trang)
 }: {
   children: React.ReactNode;
+  thongBao?: React.ReactNode;
 }) {
   const { isExpanded, isHovered, isMobileOpen } = useSidebar();
 
@@ -27,6 +29,7 @@ export default function AdminShell({
         className={`flex-1 transition-all duration-300 ease-in-out ${mainContentMargin}`}
       >
         <AppHeader />
+        {thongBao}
         <div className="p-4 mx-auto max-w-(--breakpoint-2xl) md:p-6">
           {children}
         </div>

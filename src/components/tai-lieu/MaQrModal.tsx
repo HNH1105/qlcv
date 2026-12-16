@@ -2,18 +2,16 @@
 
 // ==========================================================================================
 // TÍNH NĂNG MỚI – Hộp mã QR của 1 tài liệu.
-// Nội dung QR = <TAI_LIEU_URL>/tai-lieu/<loại>/<mã>, mức sửa lỗi M. Vẽ ngay trên trình duyệt
-// (thư viện qrcode), không gửi gì lên máy chủ. Chưa đặt TAI_LIEU_URL → không cho tải (tránh in QR
-// trỏ sai chỗ).
+// Nội dung QR = <TAI_LIEU_URL>/tai-lieu/<loại>/<mã>, mức sửa lỗi H + logo Sở Y tế ở giữa
+// (xem src/lib/tai-lieu/qr-logo.ts). Vẽ ngay trên trình duyệt (thư viện qrcode), không gửi gì lên
+// máy chủ. Chưa đặt TAI_LIEU_URL → không cho tải (tránh in QR trỏ sai chỗ).
 // ==========================================================================================
 
 import { useEffect, useState } from "react";
-import QRCode from "qrcode";
 import { Modal } from "@/components/ui/modal";
 import { LOAI_SU_KIEN, duongDanCongKhai, moTaThoiGian, type TaiLieuRow } from "@/lib/tai-lieu/chung";
+import { logoDataUrl, svgQrCoLogo, taiLogo, veQrCoLogo } from "@/lib/tai-lieu/qr-logo";
 import { NUT_CHINH, NUT_PHU } from "./chung-ui";
-
-const TUY_CHON_QR = { errorCorrectionLevel: "M" as const, margin: 2 };
 
 function taiXuong(href: string, tenFile: string) {
   const a = document.createElement("a");
@@ -52,7 +50,7 @@ async function veAnhKemTieuDe(url: string, tieuDe: string, thoiGian: string): Pr
   const W = 1200;
   const QR = 860;
   const qr = document.createElement("canvas");
-  await QRCode.toCanvas(qr, url, { ...TUY_CHON_QR, width: QR });
+  await veQrCoLogo(qr, url, QR, await taiLogo());
   const c = document.createElement("canvas");
   const ctx = c.getContext("2d")!;
   ctx.font = `600 46px ${FONT}`;
@@ -93,13 +91,15 @@ export default function MaQrModal({ row, goc, onClose }: { row: TaiLieuRow; goc:
   useEffect(() => {
     if (!url) return;
     let huy = false;
-    Promise.all([QRCode.toDataURL(url, { ...TUY_CHON_QR, width: 1024 }), QRCode.toString(url, { ...TUY_CHON_QR, type: "svg" })])
-      .then(([png, s]) => {
-        if (huy) return;
-        setAnh(png);
-        setSvg(s);
-      })
-      .catch(() => setLoi("Không tạo được mã QR."));
+    (async () => {
+      const [logo, logoSvg] = await Promise.all([taiLogo(), logoDataUrl()]);
+      const c = document.createElement("canvas");
+      await veQrCoLogo(c, url, 1024, logo);
+      const s = await svgQrCoLogo(url, logoSvg);
+      if (huy) return;
+      setAnh(c.toDataURL("image/png"));
+      setSvg(s);
+    })().catch(() => setLoi("Không tạo được mã QR."));
     return () => {
       huy = true;
     };

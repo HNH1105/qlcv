@@ -1,0 +1,47 @@
+/* TÍNH NĂNG MỚI – Thông báo chạy chữ: hiệu ứng chạy ngang.
+   Dòng chữ đặt "position: absolute" để không đẩy rộng trang (chữ dài không gây thanh cuộn ngang). */
+.khung {
+  position: relative;
+  overflow: hidden;
+  height: 2.25rem;
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 20px, #000 calc(100% - 20px), transparent);
+  mask-image: linear-gradient(to right, transparent, #000 20px, #000 calc(100% - 20px), transparent);
+}
+.chu {
+  position: absolute;
+  top: 0;
+  left: 0;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  white-space: nowrap;
+  padding-left: 100%;
+  animation: chay var(--tg, 20s) linear infinite;
+  will-change: transform;
+}
+.khung:hover .chu,
+.khung:focus-within .chu {
+  animation-play-state: paused;
+}
+@keyframes chay {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    transform: translate3d(-100%, 0, 0);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .khung {
+    height: auto;
+    -webkit-mask-image: none;
+    mask-image: none;
+  }
+  .chu {
+    position: static;
+    display: block;
+    padding: 0.5rem 0.75rem;
+    animation: none;
+    white-space: normal;
+  }
+}

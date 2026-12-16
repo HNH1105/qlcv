@@ -3,7 +3,7 @@
 Ghi ngày 16/12/2026. Thiết kế chi tiết: tài liệu `THIET-KE-TAI-LIEU-HOP.md` (trong Project "code").
 
 Chức năng gồm 2 phần:
-- **QLCV → (nhóm menu "Tra cứu - Tiện ích") Tài liệu họp – tập huấn** (`/tai-lieu`): mọi người đăng nhập đều tạo được.
+- **QLCV → menu chính "Tài liệu cuộc họp" → Tạo link tài liệu họp** (`/tai-lieu`, nằm dưới "Check list Giao ban tuần"): mọi người đăng nhập đều tạo được.
   Chuyên viên bấm *Gửi duyệt* → chờ admin duyệt; admin tạo thì *Đăng ngay*. Đăng xong có **Mã QR** (tải PNG/SVG, in, trình chiếu).
   Admin có thêm mục **Quản trị → Duyệt tài liệu** (`/tai-lieu?tab=cho-duyet`).
 - **Trang công khai `https://sytvl.pages.dev`** (project riêng `tai-lieu-syt`, Cloudflare Pages): người dự họp quét QR là xem được.
@@ -37,6 +37,8 @@ Migration lần này (`20261216090000_tai_lieu_su_kien`) **chỉ tạo mới**: 
 | `prisma/migrations/20261216090000_tai_lieu_su_kien/migration.sql` | Mới |
 | `src/lib/tai-lieu/chung.ts` | Mới – kiểu, hằng, kiểm tra link, quyền |
 | `src/lib/actions/tai-lieu.ts` | Mới – Server Actions |
+| `src/lib/tai-lieu/qr-logo.ts` | Mới – vẽ mã QR có logo Sở Y tế ở giữa (mức sửa lỗi H) |
+| `public/images/logo/logo-syt-qr.png` | Mới – logo nhỏ để chèn vào giữa mã QR |
 | `src/components/tai-lieu/*.tsx` (5 file) | Mới – bảng danh sách, form nhập, hộp duyệt, hộp mã QR |
 | `src/app/(admin)/tai-lieu/page.tsx` | Mới – trang `/tai-lieu` |
 | `src/layout/AppSidebar.tsx` | Sửa: thêm 2 dòng menu (có ghi chú "MỚI") |
@@ -92,7 +94,7 @@ Chạy lại câu SQL đếm số dòng: các bảng cũ phải **y hệt** trư
 yarn dev
 ```
 
-Đăng nhập → menu **Tài liệu họp – tập huấn** (nhóm "Tra cứu - Tiện ích"). Admin sẽ thấy dải vàng *"Chưa đặt địa chỉ trang công khai"* –
+Đăng nhập → menu **Tài liệu cuộc họp → Tạo link tài liệu họp**. Admin sẽ thấy dải vàng *"Chưa đặt địa chỉ trang công khai"* –
 đúng, vì chưa có `TAI_LIEU_URL`. Muốn thử mã QR trên máy thì thêm vào `.env`:
 
 ```
