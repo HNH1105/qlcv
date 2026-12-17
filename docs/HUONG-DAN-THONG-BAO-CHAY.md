@@ -17,7 +17,10 @@ Dải chữ đỏ chạy ngay dưới thanh đầu trang của QLCV và/hoặc t
 | Bật/Tắt | Tắt để giữ bài lại mà không hiện. Xoá là xoá hẳn. |
 | Nút ẩn | Không có, dải luôn hiện. Rê chuột lên thì chữ dừng để đọc. Máy bật "giảm chuyển động" thì chữ đứng yên và xuống dòng. |
 
-Sau khi lưu, QLCV cập nhật ngay. Trang công khai chậm tối đa **khoảng 1 phút** vì worker lưu đệm 60 giây.
+Sau khi lưu:
+- **Admin** thấy ngay trên QLCV.
+- **Người khác đang mở QLCV** thấy khi tải lại trang (F5) hoặc mở lại QLCV. Lý do: khi chuyển menu, phần khung trang không tải lại, nên cũng nhẹ hơn. Thông báo hẹn giờ đã lưu từ trước thì vẫn tự hiện, tự ẩn đúng giờ.
+- **Trang công khai** chậm tối đa khoảng 1–2 phút, do lưu đệm.
 
 ## Các file
 
@@ -32,8 +35,12 @@ Sau khi lưu, QLCV cập nhật ngay. Trang công khai chậm tối đa **khoả
 - File cũ có sửa, chỉ thêm, mỗi chỗ đều có ghi chú `MỚI`: `src/app/(admin)/layout.tsx`, `src/layout/AdminShell.tsx`, `src/layout/AppSidebar.tsx` (thêm mục menu).
 
 **Trang công khai (`tai-lieu-syt`)**
-- `worker/index.ts`: route mới `GET /api/thong-bao-chay`.
-- `src/lib/chung.ts`: thêm type `ThongBaoChay`.
+- `worker/index.ts`: thông báo được **gửi kèm** trong các lần gọi sẵn có, nên không tốn thêm lượt worker:
+  - `/api/trang-chu` và `/api/tai-lieu` có thêm trường `thongBao`;
+  - trang chi tiết / trình chiếu có thẻ `<script id="du-lieu-thong-bao">` chèn sẵn.
+- Route `GET /api/thong-bao-chay` chỉ còn để dự phòng: dùng cho trang 404, hoặc khi Supabase chậm hay chưa chạy migration. Khi không có thông báo, trình duyệt nhớ kết quả 5 phút; khi có thì nhớ 60 giây.
+- `src/lib/thong-bao.ts` (mới): nơi giữ danh sách thông báo dùng chung cho cả trang; gọi dự phòng tối đa 1 lần mỗi lần mở trang.
+- `src/lib/api.ts`: nhận `thongBao` đi kèm. `src/lib/chung.ts`: thêm type `ThongBaoChay` và trường `thongBao?`.
 - `src/components/ThongBaoChayChu.tsx` (mới), `src/app/layout.tsx` (gắn dưới đầu trang), `src/app/globals.css` (CSS chạy chữ).
 
 ## Triển khai

@@ -23,9 +23,11 @@ import {
 } from "@/lib/tai-lieu/chung";
 import { loiThanThien } from "@/lib/giao-ban/loi-than-thien";
 import { DongTaiLieu, INPUT_GOC, NUT_CHINH, NUT_PHU, XemTruocTaiLieu, XoayTron, moTaLoaiLink } from "./chung-ui";
+import { moTaBanDo } from "@/lib/tai-lieu/ban-do"; // MỚI 17/12/2026
 
 function giaTri(nd: NoiDungTaiLieu, k: keyof typeof TEN_TRUONG): string {
   if (k === "loai") return LOAI_SU_KIEN[nd.loai as LoaiSuKienKey].ten;
+  if (k === "banDo") return moTaBanDo(nd.banDo); // MỚI 17/12/2026
   const v = nd[k];
   return v ? String(v) : "(trống)";
 }

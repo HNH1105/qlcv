@@ -781,6 +781,7 @@ model TaiLieuSuKien {
   diaDiem String?    @map("dia_diem") @db.VarChar(200)
   noiDung String?    @map("noi_dung") @db.VarChar(5000)
   taiLieu Json       @default("[]") @map("tai_lieu") // [{ ten, url, loai }]
+  banDo   String?    @map("ban_do") @db.VarChar(2000) // MỚI 17/12/2026 – bản đồ Google Maps (link nhúng / link thường), null = không có
 
   trangThai     TrangThaiTaiLieu @default(NHAP) @map("trang_thai")
   congKhai      Boolean          @default(true) @map("cong_khai") // true: hiện trên danh sách; false: chỉ ai có QR/link
@@ -844,4 +845,98 @@ model ThongBaoChay {
 
   @@index([dangBat, thuTu])
   @@map("thong_bao_chay")
+}
+
+// ==========================================================================================
+// ==========  MỚI (17/12/2026) – THƯ VIỆN HƯỚNG DẪN & PHẦN MỀM + LƯỢT XEM + LINK RÚT GỌN  =====
+// ==========================================================================================
+// Trang công khai sytvl.pages.dev chỉ đọc qua các hàm cong_khai.* (viết tay trong migration
+// 20261217110000_thu_vien_luot_xem và 20261217110100_link_rut_gon). Không khoá ngoại, không sửa model cũ.
+
+enum NhomThuVien {
+  HUONG_DAN // Hướng dẫn sử dụng
+  KY_THUAT  // Tài liệu kỹ thuật, file cài đặt (chỉ admin đăng)
+}
+
+enum ChuDeThuVien {
+  PHAN_MEM_DUNG_CHUNG // Phần mềm dùng chung (iOffice, ký số, họp trực tuyến…)
+  CHUYEN_MON          // Phần mềm chuyên môn (HIS, bệnh án điện tử…)
+  MAY_TINH_THIET_BI   // Máy tính & thiết bị (máy in, máy quét…)
+}
+
+enum DoiTuongThuVien {
+  CO_QUAN_SO  // Cơ quan Sở (Văn phòng, các phòng)
+  BENH_VIEN   // Bệnh viện
+  TRAM_Y_TE   // Trạm y tế
+  DON_VI_KHAC // Đơn vị khác thuộc Sở
+}
+
+model TaiLieuThuVien {
+  id            Int               @id @default(autoincrement())
+  ma            String            @unique @db.VarChar(9) // 9 ký tự (tài liệu họp 8 ký tự) → không bao giờ trùng
+  nhom          NhomThuVien       @default(HUONG_DAN)
+  chuDe         ChuDeThuVien      @map("chu_de")
+  doiTuong      DoiTuongThuVien[] @default([]) @map("doi_tuong") // rỗng = tất cả đơn vị
+  tieuDe        String            @map("tieu_de") @db.VarChar(300)
+  noiDung       String?           @map("noi_dung") @db.VarChar(5000) // ghi chú, các bước cài, lỗi thường gặp
+  phienBan      String?           @map("phien_ban") @db.VarChar(50) // chỉ dùng cho nhóm Kỹ thuật
+  donViBienSoan String?           @map("don_vi_bien_soan") @db.VarChar(120)
+  taiLieu       Json              @default("[]") @map("tai_lieu") // [{ ten, url, loai: drive|video|link }] – giống tài liệu họp
+  ghim          Boolean           @default(false) // hiện ở khu "Hướng dẫn & phần mềm" trang chủ (tối đa 8)
+  thuTu         Int               @default(0) @map("thu_tu")
+  thayBang      String?           @map("thay_bang") @db.VarChar(9) // mã bài MỚI thay bài này (bài cũ hiện dải "đã có bản mới")
+
+  trangThai     TrangThaiTaiLieu  @default(NHAP) @map("trang_thai") // dùng lại enum của tài liệu họp
+  congKhai      Boolean           @default(true) @map("cong_khai")
+  dangLuc       DateTime?         @map("dang_luc")
+  doiNoiDungLuc DateTime?         @map("doi_noi_dung_luc")
+  banSua        Json?             @map("ban_sua") // bản sửa chờ duyệt của bài đã đăng
+
+  nguoiTao      String            @map("nguoi_tao") // ma_nv, không khoá ngoại
+  taoLuc        DateTime          @default(now()) @map("tao_luc")
+  nguoiCapNhat  String?           @map("nguoi_cap_nhat")
+  capNhatLuc    DateTime          @updatedAt @map("cap_nhat_luc")
+  nguoiDuyet    String?           @map("nguoi_duyet")
+  duyetLuc      DateTime?         @map("duyet_luc")
+  yKienDuyet    String?           @map("y_kien_duyet") @db.VarChar(500)
+  xoaLuc        DateTime?         @map("xoa_luc")
+
+  @@index([nhom, trangThai])
+  @@index([nguoiTao])
+  @@map("tai_lieu_thu_vien")
+}
+
+// Lượt xem tài liệu họp (mã 8 ký tự) + thư viện (mã 9 ký tự). CHỈ hàm cong_khai.dem_xem ghi; QLCV chỉ đọc.
+model LuotXemTaiLieu {
+  ma         String    @id @db.VarChar(9)
+  luot       Int       @default(0)
+  xemLanCuoi DateTime? @map("xem_lan_cuoi")
+
+  @@map("luot_xem_tai_lieu")
+}
+
+// Link rút gọn sytvl.pages.dev/r/<mã>. Mọi cán bộ tạo, admin duyệt. Lượt mở do hàm cong_khai.dem_link ghi.
+model LinkRutGon {
+  id           Int              @id @default(autoincrement())
+  ma           String           @unique @db.VarChar(40) // chữ thường; tự sinh 5 ký tự hoặc tự đặt; không đổi sau khi chạy
+  tieuDe       String           @map("tieu_de") @db.VarChar(200) // tên gợi nhớ, chỉ hiện trong QLCV
+  dich         String           @db.VarChar(2000) // đích đang chạy
+  dichChoDuyet String?          @map("dich_cho_duyet") @db.VarChar(2000) // đích mới chờ duyệt
+  dangBat      Boolean          @default(true) @map("dang_bat")
+  hetHan       DateTime?        @map("het_han")
+  soLanMo      Int              @default(0) @map("so_lan_mo") // QLCV KHÔNG ghi cột này
+  moLanCuoi    DateTime?        @map("mo_lan_cuoi")
+
+  trangThai    TrangThaiTaiLieu @default(NHAP) @map("trang_thai")
+  nguoiTao     String           @map("nguoi_tao")
+  taoLuc       DateTime         @default(now()) @map("tao_luc")
+  nguoiCapNhat String?          @map("nguoi_cap_nhat")
+  capNhatLuc   DateTime         @updatedAt @map("cap_nhat_luc")
+  nguoiDuyet   String?          @map("nguoi_duyet")
+  duyetLuc     DateTime?        @map("duyet_luc")
+  yKienDuyet   String?          @map("y_kien_duyet") @db.VarChar(500)
+  xoaLuc       DateTime?        @map("xoa_luc")
+
+  @@index([nguoiTao])
+  @@map("link_rut_gon")
 }

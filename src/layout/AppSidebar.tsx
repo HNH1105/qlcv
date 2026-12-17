@@ -31,6 +31,20 @@ const LoaIcon = () => (
   </svg>
 );
 
+// MỚI (17/12/2026) – icon sách cho menu "Hướng dẫn & phần mềm", icon xích cho "Duyệt link rút gọn"
+const SachIcon = () => (
+  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z" />
+    <path d="M4 20.5A2.5 2.5 0 0 0 6.5 23H20v-5M8 7h8M8 11h6" />
+  </svg>
+);
+const XichIcon = () => (
+  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d="M10 14a4 4 0 0 0 5.66 0l3-3a4 4 0 0 0-5.66-5.66l-1 1" />
+    <path d="M14 10a4 4 0 0 0-5.66 0l-3 3a4 4 0 0 0 5.66 5.66l1-1" />
+  </svg>
+);
+
 type NavItem = {
   name: string;
   icon: React.ReactNode;
@@ -52,6 +66,17 @@ const adminItems: NavItem[] = [
     icon: <ListIcon />,
     name: "Duyệt tài liệu",
     path: "/tai-lieu?tab=cho-duyet",
+  },
+  // MỚI (17/12/2026) – admin duyệt bài thư viện "Hướng dẫn & phần mềm" và link rút gọn
+  {
+    icon: <SachIcon />,
+    name: "Duyệt hướng dẫn",
+    path: "/thu-vien?tab=cho-duyet",
+  },
+  {
+    icon: <XichIcon />,
+    name: "Duyệt link rút gọn",
+    path: "/link-rut-gon?tab=cho-duyet",
   },
   // MỚI – Thông báo chạy chữ: admin cấu hình dải chữ đỏ chạy trên đầu trang
   {
@@ -208,7 +233,16 @@ function getNavItems(quyen?: string): NavItem[] {
       name: "Tài liệu cuộc họp",
       subItems: [
         { name: "Tạo link tài liệu họp", path: "/tai-lieu", pro: false },
+        { name: "Link rút gọn", path: "/link-rut-gon", pro: false }, // MỚI 17/12/2026 – sytvl.pages.dev/r/<mã>
       ],
+    },
+
+    // MỚI (17/12/2026) – Thư viện "Hướng dẫn & phần mềm" (mọi cán bộ gửi hướng dẫn, admin duyệt;
+    // nhóm Kỹ thuật – file cài đặt – chỉ admin đăng). Admin duyệt ở "Quản trị → Duyệt hướng dẫn".
+    {
+      icon: <SachIcon />,
+      name: "Hướng dẫn & phần mềm",
+      subItems: [{ name: "Thư viện hướng dẫn", path: "/thu-vien", pro: false }],
     },
   ];
 }

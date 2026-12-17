@@ -393,12 +393,13 @@ function BoardContent({ tabDau }: { tabDau?: string }) {
         {/* ----- Bảng (máy tính) ----- */}
         {rows.length > 0 && (
           <div className="hidden overflow-x-auto lg:block">
-            <table className="w-full min-w-[900px] text-sm">
+            <table className="w-full min-w-[960px] text-sm">
               <thead>
                 <tr className="border-b border-gray-200 text-left text-xs uppercase tracking-wide text-gray-500 dark:border-gray-800">
                   <th className="py-2 pr-3 font-medium">Thời gian</th>
                   <th className="py-2 pr-3 font-medium">Tiêu đề</th>
                   <th className="py-2 pr-3 font-medium">Link</th>
+                  <th className="py-2 pr-3 font-medium" title="Lượt mở trang trên trang công khai (mỗi máy tối đa 1 lượt / 12 giờ)">Lượt xem</th>
                   <th className="py-2 pr-3 font-medium">Người nhập</th>
                   <th className="py-2 pr-3 font-medium">Trạng thái</th>
                   <th className="py-2 font-medium">Thao tác</th>
@@ -423,6 +424,10 @@ function BoardContent({ tabDau }: { tabDau?: string }) {
                       {yKienTraLai(r)}
                     </td>
                     <td className="py-3 pr-3 text-gray-600 dark:text-gray-400">{r.taiLieu.length}</td>
+                    {/* MỚI 17/12/2026 – lượt xem */}
+                    <td className="py-3 pr-3 tabular-nums text-gray-600 dark:text-gray-400">
+                      {r.trangThai === "DA_DANG" || data?.luotXem?.[r.ma] ? (data?.luotXem?.[r.ma] ?? 0).toLocaleString("vi-VN") : "–"}
+                    </td>
                     <td className="py-3 pr-3 text-gray-600 dark:text-gray-400">
                       {r.nguoiTao.hoTen}
                       <div className="text-xs text-gray-400">{thoiDiemVN(r.taoLuc)}</div>
@@ -460,6 +465,8 @@ function BoardContent({ tabDau }: { tabDau?: string }) {
                 <div className="text-xs text-gray-500">
                   {moTaThoiGian(r.tuNgay, r.denNgay, r.gio)}
                   {r.diaDiem ? ` · ${r.diaDiem}` : ""} · {r.taiLieu.length} link · {r.nguoiTao.hoTen}
+                  {/* MỚI 17/12/2026 – lượt xem */}
+                  {r.trangThai === "DA_DANG" && ` · ${(data?.luotXem?.[r.ma] ?? 0).toLocaleString("vi-VN")} lượt xem`}
                 </div>
                 {yKienTraLai(r)}
                 <div className="mt-3">{nutThaoTac(r)}</div>

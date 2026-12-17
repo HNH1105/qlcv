@@ -7,6 +7,8 @@
 // Quy ước ngày: chuỗi "YYYY-MM-DD" (ngày lịch, không giờ) giống tính năng Lịch công tác.
 // Bảng: tai_lieu_su_kien (xem prisma/schema.prisma cuối file + migration 20261216090000).
 
+import { docBanDo } from "./ban-do"; // MỚI 17/12/2026 – bản đồ Google Maps
+
 export type LoaiSuKienKey = "TAP_HUAN" | "HOP" | "HOI_NGHI" | "KHAC";
 export type TrangThaiTaiLieuKey = "NHAP" | "CHO_DUYET" | "TRA_LAI" | "DA_DANG";
 export type LoaiLink = "drive" | "video" | "link";
@@ -284,6 +286,7 @@ export type NoiDungTaiLieu = {
   diaDiem: string | null;
   noiDung: string | null;
   taiLieu: MucTaiLieu[];
+  banDo: string | null; // MỚI 17/12/2026 – bản đồ Google Maps (link nhúng / link thường), null = không có
 };
 
 function motDong(s: unknown): string {
@@ -365,7 +368,11 @@ export function kiemTraNoiDung(
   }
   if (canLink && taiLieu.length === 0) return { ok: false, loi: "Thêm ít nhất 1 link tài liệu trước khi gửi / đăng." };
 
-  return { ok: true, data: { loai, tieuDe, tuNgay, denNgay, gio, diaDiem, noiDung, taiLieu } };
+  // MỚI 17/12/2026 – bản đồ Google Maps (không bắt buộc)
+  const bd = docBanDo(o.banDo);
+  if (!bd.ok) return bd;
+
+  return { ok: true, data: { loai, tieuDe, tuNgay, denNgay, gio, diaDiem, noiDung, taiLieu, banDo: bd.url } };
 }
 
 /** Hai bản nội dung có giống hệt nhau không (để biết có "đổi nội dung" thật hay không) */
@@ -431,6 +438,7 @@ export const TEN_TRUONG: Record<keyof Omit<NoiDungTaiLieu, "taiLieu">, string> =
   gio: "Giờ",
   diaDiem: "Địa điểm",
   noiDung: "Nội dung",
+  banDo: "Bản đồ", // MỚI 17/12/2026
 };
 
 export function soSanh(cu: NoiDungTaiLieu, moi: NoiDungTaiLieu): SoSanhBanSua {
@@ -483,6 +491,7 @@ export function noiDungCua(r: NoiDungTaiLieu): NoiDungTaiLieu {
     diaDiem: r.diaDiem,
     noiDung: r.noiDung,
     taiLieu: r.taiLieu.map((m) => ({ ten: m.ten, url: m.url, loai: m.loai })),
+    banDo: r.banDo ?? null, // MỚI 17/12/2026
   };
 }
 
