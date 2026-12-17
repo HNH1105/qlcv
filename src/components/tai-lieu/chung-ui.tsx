@@ -6,6 +6,7 @@
 // ==========================================================================================
 
 import { useState } from "react";
+import KhungBanDo from "./BanDo"; // MỚI 17/12/2026 – bản đồ Google Maps
 import {
   KIEU_LINK,
   LOAI_SU_KIEN,
@@ -210,6 +211,13 @@ export function XemTruocTaiLieu({ nd }: { nd: NoiDungTaiLieu }) {
           {video.map((m, i) => (
             <DongTaiLieu key={`v${i}`} m={m} />
           ))}
+        </div>
+      )}
+      {/* MỚI 17/12/2026 – bản đồ */}
+      {nd.banDo && (
+        <div className="space-y-2">
+          <div className="text-xs font-semibold uppercase tracking-wide text-gray-500">Bản đồ</div>
+          <KhungBanDo url={nd.banDo} cao="h-48" />
         </div>
       )}
       <div className="space-y-2">

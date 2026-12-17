@@ -32,6 +32,8 @@ import {
 } from "@/lib/tai-lieu/chung";
 import { loiThanThien } from "@/lib/giao-ban/loi-than-thien";
 import { BieuTuongLink, INPUT, INPUT_GOC, NHAN, NUT_CHINH, NUT_NHO, NUT_PHU, XoayTron } from "./chung-ui";
+import { DIA_DIEM_GOI_Y, diaDiemGoiY, docBanDo } from "@/lib/tai-lieu/ban-do"; // MỚI 17/12/2026 – bản đồ Google Maps
+import KhungBanDo from "./BanDo"; // MỚI 17/12/2026
 
 export type MoFormTaiLieu = { kieu: "moi" } | { kieu: "sua"; row: TaiLieuRow };
 
@@ -72,6 +74,7 @@ export default function NhapTaiLieuModal({
   const [diaDiem, setDiaDiem] = useState(nguon?.diaDiem ?? "");
   const [noiDung, setNoiDung] = useState(nguon?.noiDung ?? "");
   const [congKhai, setCongKhai] = useState(row ? row.congKhai : true);
+  const [banDo, setBanDo] = useState(nguon?.banDo ?? ""); // MỚI 17/12/2026
   const [links, setLinks] = useState<DongLink[]>(() =>
     nguon && nguon.taiLieu.length > 0
       ? nguon.taiLieu.map((m) => ({ khoa: khoaMoi(), ten: m.ten, url: m.url, loai: m.loai, tuChon: true }))
@@ -93,6 +96,7 @@ export default function NhapTaiLieuModal({
       // Bỏ các dòng trống hoàn toàn (người dùng bấm "+ Thêm" nhưng không nhập gì)
       taiLieu: links.filter((l) => l.ten.trim() || l.url.trim()).map((l) => ({ ten: l.ten, url: l.url, loai: l.loai })),
       congKhai,
+      banDo: banDo.trim() || null, // MỚI 17/12/2026 – server chuẩn hoá lại (lấy src trong mã <iframe>)
     };
   }
 
@@ -102,7 +106,7 @@ export default function NhapTaiLieuModal({
     if (nhieuNgay && !denNgay) return "Chọn Đến ngày (hoặc bỏ chọn \"Nhiều ngày\").";
     return "";
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [loai, tieuDe, tuNgay, nhieuNgay, denNgay, gio, diaDiem, noiDung, links]);
+  }, [loai, tieuDe, tuNgay, nhieuNgay, denNgay, gio, diaDiem, noiDung, links, banDo]);
 
   function doiLink(khoa: number, sua: Partial<DongLink>) {
     setLinks((ds) =>
@@ -273,6 +277,9 @@ export default function NhapTaiLieuModal({
           />
         </div>
 
+        {/* ----- MỚI 17/12/2026 – Bản đồ Google Maps ----- */}
+        <OBanDo giaTri={banDo} onDoi={setBanDo} diaDiem={diaDiem} onDiaDiem={setDiaDiem} />
+
         <div>
           <label className={NHAN}>Nội dung / chương trình</label>
           <textarea
@@ -435,5 +442,86 @@ export default function NhapTaiLieuModal({
         )}
       </div>
     </Modal>
+  );
+}
+
+// ==========================================================================================
+// MỚI 17/12/2026 – Ô "Bản đồ (Google Maps)": dán mã "Nhúng bản đồ" hoặc link Google Maps.
+// Xem trước ngay; kiểm tra bằng cùng hàm docBanDo mà server dùng.
+// ==========================================================================================
+function OBanDo({
+  giaTri,
+  onDoi,
+  diaDiem,
+  onDiaDiem,
+}: {
+  giaTri: string;
+  onDoi: (s: string) => void;
+  diaDiem: string;
+  onDiaDiem: (s: string) => void;
+}) {
+  const [moHuongDan, setMoHuongDan] = useState(false);
+  const kq = docBanDo(giaTri);
+  const dangChon = kq.ok ? diaDiemGoiY(kq.url) : null;
+  return (
+    <div>
+      <div className="mb-1.5 flex items-center justify-between gap-2">
+        <label className="text-sm font-medium text-gray-700 dark:text-gray-300">Bản đồ (Google Maps)</label>
+        <button type="button" onClick={() => setMoHuongDan((x) => !x)} className="text-xs font-medium text-brand-600 hover:text-brand-700">
+          {moHuongDan ? "Ẩn hướng dẫn" : "Cách lấy mã bản đồ?"}
+        </button>
+      </div>
+      {moHuongDan && (
+        <ol className="mb-2 list-decimal space-y-0.5 rounded-lg bg-gray-50 py-2 pl-8 pr-3 text-xs text-gray-600 dark:bg-white/[0.03] dark:text-gray-400">
+          <li>Mở Google Maps trên máy tính, tìm đúng địa điểm (VD: Hội trường Sở Y tế Vĩnh Long).</li>
+          <li>
+            Bấm <b>Chia sẻ</b> → thẻ <b>Nhúng bản đồ</b> → <b>Sao chép HTML</b>.
+          </li>
+          <li>Dán nguyên đoạn vừa chép vào ô dưới (QLCV tự lấy phần cần thiết).</li>
+          <li>Dán link thường (maps.app.goo.gl/…) cũng được nhưng trang chỉ hiện nút mở bản đồ, không hiện khung.</li>
+        </ol>
+      )}
+      {/* 5 địa điểm hay dùng (theo thứ tự ưu tiên) – bấm là gắn bản đồ có ghim; ô Địa điểm đang trống thì điền luôn tên */}
+      <div className="mb-2 flex flex-wrap items-center gap-1.5">
+        <span className="text-xs text-gray-500">Gợi ý:</span>
+        {DIA_DIEM_GOI_Y.map((d) => (
+          <button
+            key={d.khoa}
+            type="button"
+            title={d.ten}
+            onClick={() => {
+              onDoi(d.nhung);
+              if (!diaDiem.trim()) onDiaDiem(d.ten);
+            }}
+            className={`rounded-full px-2.5 py-1 text-xs font-medium ring-1 ring-inset transition ${
+              dangChon?.khoa === d.khoa
+                ? "bg-brand-500 text-white ring-brand-500"
+                : "bg-white text-gray-700 ring-gray-300 hover:ring-brand-300 dark:bg-gray-900 dark:text-gray-300 dark:ring-gray-700"
+            }`}
+          >
+            {d.ngan}
+          </button>
+        ))}
+      </div>
+      <textarea
+        value={giaTri}
+        rows={2}
+        placeholder='Không bắt buộc. Bấm 1 gợi ý ở trên, hoặc dán mã "Nhúng bản đồ" (<iframe src="https://www.google.com/maps/embed?pb=…">) / link Google Maps khác'
+        onChange={(e) => onDoi(e.target.value)}
+        className={`${INPUT_GOC} resize-y font-mono text-xs`}
+      />
+      {giaTri.trim() && !kq.ok && <p className="mt-1 text-xs text-error-600">{kq.loi}</p>}
+      {dangChon && <p className="mt-1 text-xs text-gray-500">Đang chọn: {dangChon.ten}. Muốn địa điểm khác: bấm “Bỏ bản đồ” rồi dán link Google Maps khác.</p>}
+      {kq.ok && kq.url && (
+        <div className="mt-2 space-y-1">
+          <KhungBanDo url={kq.url} cao="h-48" />
+          <div className="flex justify-end">
+            <button type="button" onClick={() => onDoi("")} className={`${NUT_NHO} text-error-600`}>
+              Bỏ bản đồ
+            </button>
+          </div>
+        </div>
+      )}
+    </div>
   );
 }

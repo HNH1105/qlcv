@@ -59,6 +59,7 @@ const SELECT = {
   diaDiem: true,
   noiDung: true,
   taiLieu: true,
+  banDo: true, // MỚI 17/12/2026 – bản đồ Google Maps
   trangThai: true,
   congKhai: true,
   dangLuc: true,
@@ -102,6 +103,7 @@ function noiDungDb(d: DongDb): NoiDungTaiLieu {
     diaDiem: d.diaDiem,
     noiDung: d.noiDung,
     taiLieu: docDanhSachLink(d.taiLieu),
+    banDo: d.banDo, // MỚI 17/12/2026
   };
 }
 
@@ -116,6 +118,7 @@ function cotNoiDung(nd: NoiDungTaiLieu) {
     diaDiem: nd.diaDiem,
     noiDung: nd.noiDung,
     taiLieu: nd.taiLieu as unknown as Prisma.InputJsonValue,
+    banDo: nd.banDo, // MỚI 17/12/2026
   };
 }
 
@@ -130,8 +133,18 @@ function gon(ten: Map<string, string>, ma: string | null): NguoiGon | null {
   return ma ? { maNV: ma, hoTen: ten.get(ma) ?? ma } : null;
 }
 
+// MỚI 17/12/2026 – bản sửa gửi TRƯỚC khi có ô "Bản đồ" không có trường banDo → coi như giữ bản đồ hiện tại
+// (tránh duyệt bản sửa cũ làm mất bản đồ admin vừa gắn).
+function docBanSuaDb(d: DongDb): BanSua | null {
+  const bs = docBanSua(d.banSua);
+  if (!bs) return null;
+  const nd = (d.banSua as unknown as { noiDung?: Record<string, unknown> } | null)?.noiDung;
+  if (!nd || !("banDo" in nd)) bs.noiDung = { ...bs.noiDung, banDo: d.banDo };
+  return bs;
+}
+
 function sangRow(d: DongDb, ten: Map<string, string>): TaiLieuRow {
-  const banSua = docBanSua(d.banSua);
+  const banSua = docBanSuaDb(d); // MỚI 17/12/2026 (trước: docBanSua(d.banSua))
   return {
     ...noiDungDb(d),
     id: d.id,
@@ -197,7 +210,25 @@ function chuoiYKien(s: unknown): string {
 /** Xoá hẳn các bản đã xoá mềm quá 90 ngày (chạy khi admin mở danh sách) */
 async function donBanXoaCu() {
   const moc = new Date(Date.now() - SO_NGAY_GIU_BAN_XOA * 86400000);
+  // MỚI 17/12/2026 – xoá luôn lượt xem của các bản sắp xoá hẳn
+  const cu = await prisma.taiLieuSuKien.findMany({ where: { xoaLuc: { lt: moc } }, select: { ma: true } });
+  if (cu.length > 0) {
+    await prisma.luotXemTaiLieu.deleteMany({ where: { ma: { in: cu.map((x) => x.ma) } } }).catch(() => undefined);
+  }
   await prisma.taiLieuSuKien.deleteMany({ where: { xoaLuc: { lt: moc } } });
+}
+
+/** MỚI 17/12/2026 – lượt xem trên trang công khai (bảng luot_xem_tai_lieu, hàm cong_khai.dem_xem ghi).
+ *  Lỗi (VD chưa chạy migration) → trả rỗng, danh sách vẫn hiện bình thường. */
+async function docLuotXem(cacMa: string[]): Promise<Record<string, number>> {
+  if (cacMa.length === 0) return {};
+  try {
+    const ds = await prisma.luotXemTaiLieu.findMany({ where: { ma: { in: cacMa } }, select: { ma: true, luot: true } });
+    return Object.fromEntries(ds.map((x) => [x.ma, x.luot]));
+  } catch (e) {
+    console.error("Không đọc được lượt xem", e);
+    return {};
+  }
 }
 
 function lamMoi() {
@@ -217,6 +248,7 @@ export type DanhSachTaiLieu = {
   cacNam: number[];
   homNay: string;
   goc: string | null; // địa chỉ trang công khai (biến môi trường TAI_LIEU_URL), null = chưa đặt
+  luotXem: Record<string, number>; // MỚI 17/12/2026 – mã → số lượt xem trên trang công khai
 };
 
 export async function getTaiLieuDanhSach(input: { tab?: TabTaiLieu; nam?: number | null; tuKhoa?: string }): Promise<DanhSachTaiLieu> {
@@ -272,6 +304,7 @@ export async function getTaiLieuDanhSach(input: { tab?: TabTaiLieu; nam?: number
   const goc = (process.env.TAI_LIEU_URL ?? "").trim().replace(/\/+$/, "");
 
   return {
+    luotXem: await docLuotXem(ds.map((d) => d.ma)), // MỚI 17/12/2026
     rows: await sangRows(ds),
     tab,
     laAdmin,
@@ -501,7 +534,7 @@ export async function duyetBanSua(id: number, capNhatLucDaXem?: string): Promise
   const { s, d, loi } = await batDauThaoTac(id, capNhatLucDaXem);
   if (!d) return { ok: false, loi };
   if (!quyenCua(s, d).duyetBanSua) return { ok: false, loi: "Không có bản sửa đang chờ duyệt, hoặc bạn không có quyền." };
-  const bs = docBanSua(d.banSua)!;
+  const bs = docBanSuaDb(d)!; // MỚI 17/12/2026 (trước: docBanSua(d.banSua))
   const kt = kiemTraNoiDung(bs.noiDung, true);
   if (!kt.ok) return { ok: false, loi: `Bản sửa chưa hợp lệ: ${kt.loi}` };
   const bayGio = new Date();
