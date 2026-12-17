@@ -4,8 +4,8 @@
 
 | Tính năng | Trong QLCV | Trên trang công khai |
 |---|---|---|
-| **Thư viện "Hướng dẫn & phần mềm"** | Menu *Hướng dẫn & phần mềm → Thư viện hướng dẫn* (mọi cán bộ gửi, admin duyệt; nhóm *Kỹ thuật* chỉ admin đăng) | `/tai-lieu/huong-dan/`, `/tai-lieu/ky-thuat/`, bài: `/tai-lieu/huong-dan/<mã 9 ký tự>` |
-| **Link rút gọn** | Menu *Tài liệu cuộc họp → Link rút gọn* (chỉ tạo được khi đăng nhập QLCV, admin duyệt) | `sytvl.pages.dev/r/<mã>` → chuyển sang link dài |
+| **Thư viện "Hướng dẫn & phần mềm"** | Menu *Tài liệu → Thư viện hướng dẫn* (mọi cán bộ gửi, admin duyệt; nhóm *Kỹ thuật* chỉ admin đăng) | `/tai-lieu/huong-dan/`, `/tai-lieu/ky-thuat/`, bài: `/tai-lieu/huong-dan/<mã 9 ký tự>` |
+| **Link rút gọn** | Menu *Tài liệu → Link rút gọn* (chỉ tạo được khi đăng nhập QLCV, admin duyệt) | `sytvl.pages.dev/r/<mã>` → chuyển sang link dài |
 | **Lượt xem** | Cột *Lượt xem* (tài liệu họp + thư viện), cột *Lượt mở* (link rút gọn) | Không hiện số |
 | **Bản đồ Google Maps** | Ô *Bản đồ (Google Maps)* trong form tài liệu họp / tập huấn / hội nghị | Khung bản đồ + nút **Chỉ đường** ở trang chi tiết |
 
@@ -37,7 +37,8 @@ Chỉ dùng: `npx prisma migrate status`, `npx prisma migrate deploy`, `npx pris
 | `src/lib/thu-vien/chung.ts`, `src/lib/actions/thu-vien.ts`, `src/components/thu-vien/*`, `src/app/(admin)/thu-vien/page.tsx` | **Mới** – thư viện |
 | `src/lib/link-rut-gon/chung.ts`, `src/lib/actions/link-rut-gon.ts`, `src/components/link-rut-gon/*`, `src/app/(admin)/link-rut-gon/page.tsx` | **Mới** – link rút gọn |
 | `src/components/qr/MaQrChungModal.tsx` | **Mới** – hộp mã QR dùng chung (hộp QR cũ của tài liệu họp giữ nguyên) |
-| `src/layout/AppSidebar.tsx` | Sửa: menu *Link rút gọn*, *Hướng dẫn & phần mềm*, *Quản trị → Duyệt hướng dẫn / Duyệt link rút gọn* |
+| `src/layout/AppSidebar.tsx` | Sửa (17/12/2026): menu *Tài liệu* (Tạo link tài liệu họp · Thư viện hướng dẫn · Link rút gọn), *Check list Giao ban*, bỏ *Tài liệu hướng dẫn*, *Tạo mã QR* trỏ về `sytvl.pages.dev/tao-ma-qr/`, *Quản trị → Chờ duyệt* có số đỏ |
+| `src/lib/actions/cho-duyet.ts` | **Mới** – đếm việc chờ duyệt cho chấm đỏ ở menu (chỉ đọc, chỉ admin) |
 | `docs/HUONG-DAN-THU-VIEN-LINK.md`, `docs/GO-BO-THU-VIEN-LINK.sql` | **Mới** – tài liệu này + lệnh gỡ bỏ |
 
 ### Trang công khai (`D:\code\tai-lieu-syt`)
@@ -54,6 +55,9 @@ Chỉ dùng: `npx prisma migrate status`, `npx prisma migrate deploy`, `npx pris
 | `src/components/DanhSachThuVien.tsx`, `ChiTietThuVien.tsx`, `TrinhChieuThuVien.tsx`, `TrangLink.tsx` | **Mới** |
 | `src/app/tai-lieu/huong-dan/`, `src/app/tai-lieu/ky-thuat/`, `src/app/khung/thu-vien/`, `src/app/khung/trinh-chieu-thu-vien/`, `src/app/khung/link/` | **Mới** – trang / khung trang |
 | `README.md` | Sửa: thêm đường dẫn mới |
+| `src/components/TaoMaQr.tsx`, `src/app/tao-ma-qr/page.tsx` | **Mới (17/12/2026)** – tiện ích *Tạo mã QR* `sytvl.pages.dev/tao-ma-qr/` (menu *Tiện ích → Tạo mã QR*): mã vẽ ngay trên trình duyệt, không gọi API, không lưu gì; tải PNG 1.000/2.000/4.000 px hoặc SVG; ô tick *Chèn logo Sở Y tế* (mức sửa lỗi H, logo lấy từ `/logo-syt.svg`) |
+| `src/app/layout.tsx`, `src/lib/cau-hinh.ts` | Sửa (17/12/2026): chân trang *Hỗ trợ kỹ thuật: Nguyễn Hoàng Huệ \| SĐT: 078.789.5345* (sửa trong `HO_TRO_KY_THUAT`) |
+| `DanhSachLoai.tsx`, `DanhSachThuVien.tsx`, `ChiTietThuVien.tsx`, `TrangLink.tsx`, `lib/thong-bao.ts` | Sửa (17/12/2026): bỏ các dòng gợi ý thừa ("gõ không dấu…", "VD: …"), rút gọn thông báo; trang QR không gọi `/api/thong-bao-chay` |
 
 ---
 
@@ -98,9 +102,10 @@ yarn dev
 ```
 
 Mở `http://localhost:3000`:
-- Menu **Hướng dẫn & phần mềm → Thư viện hướng dẫn** → *Thêm hướng dẫn* → lưu nháp được.
-- Menu **Tài liệu cuộc họp → Link rút gọn** → *Tạo link rút gọn* → lưu nháp được.
-- **Tài liệu cuộc họp → Tạo link tài liệu họp**: có cột *Lượt xem*; mở *Sửa* 1 tài liệu → có ô *Bản đồ (Google Maps)*.
+- Menu **Tài liệu → Thư viện hướng dẫn** → *Thêm hướng dẫn* → lưu nháp được.
+- Menu **Tài liệu → Link rút gọn** → *Tạo link rút gọn* → lưu nháp được.
+- Đăng nhập admin: **Quản trị → Chờ duyệt** có 3 menu con (Tài liệu họp · Hướng dẫn · Link rút gọn); có việc chờ duyệt thì hiện số đỏ. Gửi duyệt 1 bài bằng tài khoản chuyên viên → số tăng (tự cập nhật khi đổi trang, khi quay lại tab hoặc sau ≤ 2 phút).
+- **Tài liệu → Tạo link tài liệu họp**: có cột *Lượt xem*; mở *Sửa* 1 tài liệu → có ô *Bản đồ (Google Maps)*.
 
 ### Bước 4 – Đưa QLCV lên Vercel
 
@@ -217,4 +222,4 @@ Tài liệu họp và thông báo chạy chữ không bị ảnh hưởng (trừ
 
 - **Bài liên quan** ở trang hướng dẫn: số bài còn ít, lọc theo chủ đề / đơn vị đã đủ; làm sau khi thư viện nhiều bài.
 - **Thông báo chuông QLCV khi có bài / link chờ duyệt**: phải thêm giá trị vào enum `LoaiThongBao` đang dùng cho nhiệm vụ
-  (đụng tính năng cũ). Thay vào đó: tab *Chờ duyệt* có số đỏ, menu *Quản trị → Duyệt hướng dẫn / Duyệt link rút gọn*.
+  (đụng tính năng cũ). Thay vào đó: tab *Chờ duyệt* có số đỏ, menu *Quản trị → Chờ duyệt* có chấm đỏ kèm số.

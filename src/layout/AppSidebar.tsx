@@ -6,6 +6,7 @@ import Image from "next/image";
 import { usePathname } from "next/navigation";
 import { useSidebar } from "../context/SidebarContext";
 import { useAuth } from "@/context/AuthContext";
+import { getDemChoDuyet, type DemChoDuyet } from "@/lib/actions/cho-duyet"; // MỚI 17/12/2026 – số việc chờ duyệt
 import {
   BoxCubeIcon,
   CalenderIcon,
@@ -18,7 +19,6 @@ import {
   PlugInIcon,
   TableIcon,
   UserCircleIcon,
-  FileIcon,
   FolderIcon, // MỚI – menu chính "Tài liệu cuộc họp"
 } from "../icons/index";
 import SidebarWidget from "./SidebarWidget";
@@ -31,25 +31,14 @@ const LoaIcon = () => (
   </svg>
 );
 
-// MỚI (17/12/2026) – icon sách cho menu "Hướng dẫn & phần mềm", icon xích cho "Duyệt link rút gọn"
-const SachIcon = () => (
-  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-    <path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z" />
-    <path d="M4 20.5A2.5 2.5 0 0 0 6.5 23H20v-5M8 7h8M8 11h6" />
-  </svg>
-);
-const XichIcon = () => (
-  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-    <path d="M10 14a4 4 0 0 0 5.66 0l3-3a4 4 0 0 0-5.66-5.66l-1 1" />
-    <path d="M14 10a4 4 0 0 0-5.66 0l-3 3a4 4 0 0 0 5.66 5.66l1-1" />
-  </svg>
-);
+// 17/12/2026: bỏ icon sách/xích (menu "Hướng dẫn & phần mềm" gộp vào "Tài liệu", 3 mục "Duyệt…" gộp vào "Chờ duyệt")
 
 type NavItem = {
   name: string;
   icon: React.ReactNode;
   path?: string;
-  subItems?: { name: string; path: string; pro?: boolean; new?: boolean }[];
+  subItems?: { name: string; path: string; pro?: boolean; new?: boolean; dem?: number }[]; // dem: MỚI – số chờ duyệt (chấm đỏ)
+  dem?: number; // MỚI 17/12/2026 – tổng số chờ duyệt (chấm đỏ cạnh tên menu)
 };
 
 // ==========================================================================================
@@ -61,22 +50,16 @@ const adminItems: NavItem[] = [
     name: "Quản lý người dùng",
     path: "/nguoi-dung",
   },
-  // MỚI – Tài liệu họp / tập huấn (QR): admin duyệt tài liệu chuyên viên gửi
+  // MỚI 17/12/2026 – "Chờ duyệt": gộp Duyệt tài liệu / hướng dẫn / link rút gọn làm menu con.
+  // Số chờ duyệt (chấm đỏ) gắn vào lúc chạy – xem hàm ganDemChoDuyet bên dưới.
   {
     icon: <ListIcon />,
-    name: "Duyệt tài liệu",
-    path: "/tai-lieu?tab=cho-duyet",
-  },
-  // MỚI (17/12/2026) – admin duyệt bài thư viện "Hướng dẫn & phần mềm" và link rút gọn
-  {
-    icon: <SachIcon />,
-    name: "Duyệt hướng dẫn",
-    path: "/thu-vien?tab=cho-duyet",
-  },
-  {
-    icon: <XichIcon />,
-    name: "Duyệt link rút gọn",
-    path: "/link-rut-gon?tab=cho-duyet",
+    name: "Chờ duyệt",
+    subItems: [
+      { name: "Tài liệu họp", path: "/tai-lieu?tab=cho-duyet", pro: false },
+      { name: "Hướng dẫn", path: "/thu-vien?tab=cho-duyet", pro: false }, // Hướng dẫn & phần mềm
+      { name: "Link rút gọn", path: "/link-rut-gon?tab=cho-duyet", pro: false },
+    ],
   },
   // MỚI – Thông báo chạy chữ: admin cấu hình dải chữ đỏ chạy trên đầu trang
   {
@@ -219,7 +202,7 @@ function getNavItems(quyen?: string): NavItem[] {
     },
     {
       icon: <GridIcon />,
-      name: "Check list Giao ban tuần",
+      name: "Check list Giao ban", // 17/12/2026: bỏ chữ "tuần"
       subItems: [
         { name: "Danh sách giao ban tuần", path: "/giao-ban", pro: false },
       ],
@@ -230,19 +213,12 @@ function getNavItems(quyen?: string): NavItem[] {
     // Admin duyệt ở mục "Quản trị → Duyệt tài liệu" (giữ nguyên).
     {
       icon: <FolderIcon />,
-      name: "Tài liệu cuộc họp",
+      name: "Tài liệu", // 17/12/2026: đổi tên từ "Tài liệu cuộc họp"
       subItems: [
         { name: "Tạo link tài liệu họp", path: "/tai-lieu", pro: false },
+        { name: "Thư viện hướng dẫn", path: "/thu-vien", pro: false }, // MỚI 17/12/2026 – Hướng dẫn & phần mềm
         { name: "Link rút gọn", path: "/link-rut-gon", pro: false }, // MỚI 17/12/2026 – sytvl.pages.dev/r/<mã>
       ],
-    },
-
-    // MỚI (17/12/2026) – Thư viện "Hướng dẫn & phần mềm" (mọi cán bộ gửi hướng dẫn, admin duyệt;
-    // nhóm Kỹ thuật – file cài đặt – chỉ admin đăng). Admin duyệt ở "Quản trị → Duyệt hướng dẫn".
-    {
-      icon: <SachIcon />,
-      name: "Hướng dẫn & phần mềm",
-      subItems: [{ name: "Thư viện hướng dẫn", path: "/thu-vien", pro: false }],
     },
   ];
 }
@@ -292,27 +268,51 @@ const SearchItems: NavItem[] = [
     subItems: [
       {
         name: "Tạo mã QR",
-        path: "https://www.websiteplanet.com/vi/webtools/free-qr-code-generator/",
+        path: "https://sytvl.pages.dev/tao-ma-qr/", // 17/12/2026: dùng tiện ích của trang công khai (trước: websiteplanet.com)
         pro: false,
       },
     ],
   },
-  {
-    icon: <FileIcon  />,
-    name: "Tài liệu hướng dẫn",
-    subItems: [
-      {
-        name: "Hướng dẫn sử dụng phần mềm QLCV",
-        path: "/files/huong-dan/hdsd.pdf",
-        pro: false,
-      },
-    ],
-  },
+  // 17/12/2026: bỏ mục "Tài liệu hướng dẫn" (Hướng dẫn sử dụng phần mềm QLCV – /files/huong-dan/hdsd.pdf)
 
   // MỚI – mục "Tài liệu họp – tập huấn" đã chuyển lên menu chính "Tài liệu cuộc họp" (dưới Check list Giao ban tuần)
 ];
 
 type MenuType = "main" | "others" | "admin";
+
+// MỚI 17/12/2026 – gắn số chờ duyệt vào menu "Chờ duyệt" (tổng ở menu cha, từng loại ở menu con)
+function ganDemChoDuyet(items: NavItem[], dem: DemChoDuyet | null): NavItem[] {
+  if (!dem) return items;
+  const theoDuongDan: Record<string, number> = {
+    "/tai-lieu?tab=cho-duyet": dem.taiLieu,
+    "/thu-vien?tab=cho-duyet": dem.thuVien,
+    "/link-rut-gon?tab=cho-duyet": dem.link,
+  };
+  return items.map((nav) =>
+    nav.name === "Chờ duyệt" && nav.subItems
+      ? {
+          ...nav,
+          dem: dem.taiLieu + dem.thuVien + dem.link,
+          subItems: nav.subItems.map((s) => ({ ...s, dem: theoDuongDan[s.path] ?? 0 })),
+        }
+      : nav
+  );
+}
+
+// MỚI – chấm đỏ có số (ẩn khi 0)
+function ChamDo({ so, nho = false }: { so?: number; nho?: boolean }) {
+  if (!so) return null;
+  return (
+    <span
+      className={`inline-flex items-center justify-center rounded-full bg-error-500 font-semibold leading-none text-white ${
+        nho ? "h-[18px] min-w-[18px] px-1 text-[10px]" : "h-5 min-w-5 px-1.5 text-[11px]"
+      }`}
+      title={`${so} việc chờ duyệt`}
+    >
+      {so > 99 ? "99+" : so}
+    </span>
+  );
+}
 
 const AppSidebar: React.FC = () => {
   const { isExpanded, isMobileOpen, isHovered, setIsHovered } = useSidebar();
@@ -323,10 +323,38 @@ const AppSidebar: React.FC = () => {
   const quyen = user?.quyen; // "USER" | "LANHDAOPHONG" | "LANHDAODONVI"
   const navItems = getNavItems(quyen);
 
+  // MỚI 17/12/2026 – số việc chờ duyệt (chỉ admin): tải khi đổi trang, khi quay lại tab, mỗi 2 phút,
+  // và khi các trang duyệt báo vừa có thay đổi (sự kiện "qlcv:cho-duyet").
+  const [demChoDuyet, setDemChoDuyet] = useState<DemChoDuyet | null>(null);
+  const laAdmin = !!user?.isAdmin;
+  useEffect(() => {
+    if (!laAdmin) return;
+    let huy = false;
+    const tai = () => {
+      if (document.visibilityState === "hidden") return;
+      getDemChoDuyet()
+        .then((d) => {
+          if (!huy) setDemChoDuyet(d);
+        })
+        .catch(() => undefined);
+    };
+    tai();
+    const hen = setInterval(tai, 120000);
+    window.addEventListener("qlcv:cho-duyet", tai);
+    window.addEventListener("focus", tai);
+    return () => {
+      huy = true;
+      clearInterval(hen);
+      window.removeEventListener("qlcv:cho-duyet", tai);
+      window.removeEventListener("focus", tai);
+    };
+  }, [laAdmin, pathname]);
+  const adminMenu = ganDemChoDuyet(adminItems, demChoDuyet);
+
   const allMenus: Record<MenuType, NavItem[]> = {
     main: navItems,
     others: SearchItems,
-    admin: adminItems,
+    admin: adminMenu,
   };
 
   const renderMenuItems = (items: NavItem[], menuType: MenuType) => (
@@ -343,19 +371,28 @@ const AppSidebar: React.FC = () => {
                 }`}
             >
               <span
-                className={`${openSubmenu?.type === menuType && openSubmenu?.index === index
+                className={`relative ${openSubmenu?.type === menuType && openSubmenu?.index === index
                     ? "menu-item-icon-active"
                     : "menu-item-icon-inactive"
                   }`}
               >
                 {nav.icon}
+                {/* MỚI – thu gọn thanh menu: chấm đỏ nhỏ trên icon */}
+                {!!nav.dem && !(isExpanded || isHovered || isMobileOpen) && (
+                  <span className="absolute -right-1 -top-1 h-2.5 w-2.5 rounded-full bg-error-500 ring-2 ring-white dark:ring-gray-900" />
+                )}
               </span>
               {(isExpanded || isHovered || isMobileOpen) && (
                 <span className="menu-item-text">{nav.name}</span>
               )}
+              {(isExpanded || isHovered || isMobileOpen) && !!nav.dem && (
+                <span className="ml-auto">
+                  <ChamDo so={nav.dem} />
+                </span>
+              )}
               {(isExpanded || isHovered || isMobileOpen) && (
                 <ChevronDownIcon
-                  className={`ml-auto w-5 h-5 transition-transform duration-200 ${openSubmenu?.type === menuType && openSubmenu?.index === index
+                  className={`${nav.dem ? "ml-1.5" : "ml-auto"} w-5 h-5 transition-transform duration-200 ${openSubmenu?.type === menuType && openSubmenu?.index === index
                       ? "rotate-180 text-brand-500"
                       : ""
                     }`}
@@ -415,6 +452,7 @@ const AppSidebar: React.FC = () => {
                         {subItem.name}
 
                         <span className="flex items-center gap-1 ml-auto">
+                          <ChamDo so={subItem.dem} nho /> {/* MỚI – số chờ duyệt */}
                           {subItem.new && (
                             <span
                               className={`ml-auto ${isActive(subItem.path)
@@ -606,7 +644,7 @@ const AppSidebar: React.FC = () => {
                     <HorizontaLDots />
                   )}
                 </h2>
-                {renderMenuItems(adminItems, "admin")}
+                {renderMenuItems(adminMenu, "admin")} {/* MỚI 17/12/2026 – kèm số chờ duyệt */}
               </div>
             )}
           </div>

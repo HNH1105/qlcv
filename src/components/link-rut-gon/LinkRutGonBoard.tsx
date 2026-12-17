@@ -77,6 +77,7 @@ function BoardContent({ tabDau }: { tabDau?: string }) {
         if (lan !== lanTai.current) return;
         setData(kq);
         if (kq.tab !== tab) setTab(kq.tab);
+        if (kq.laAdmin) window.dispatchEvent(new Event("qlcv:cho-duyet")); // MỚI 17/12/2026 – cập nhật chấm đỏ "Chờ duyệt" ở menu
       })
       .catch((e) => {
         if (lan === lanTai.current) show("error", "Không tải được danh sách", loiThanThien(e));
