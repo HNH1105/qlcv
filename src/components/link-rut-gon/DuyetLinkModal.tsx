@@ -41,7 +41,7 @@ function KhoiDich({ tieuDe, url, goc, mau }: { tieuDe: string; url: string; goc:
   );
 }
 
-export default function DuyetLinkModal({ row, goc, onClose, onXong }: { row: LinkRow; goc: string | null; onClose: () => void; onXong: (thongBao: string) => void }) {
+export default function DuyetLinkModal({ row, goc, onClose, onXong }: { row: LinkRow; goc: string | null; onClose: () => void; onXong: (thongBao: string, moQr?: boolean) => void }) {
   const laDoiDich = row.trangThai === "DA_DANG" && !!row.dichChoDuyet;
   const [traLai, setTraLai] = useState(false);
   const [yKien, setYKien] = useState("");
@@ -54,7 +54,7 @@ export default function DuyetLinkModal({ row, goc, onClose, onXong }: { row: Lin
     try {
       const kq = await duyetLink(row.id, row.capNhatLuc);
       if (!kq.ok) return setLoi(kq.loi);
-      onXong(kq.thongBao);
+      onXong(kq.thongBao, !laDoiDich); // MỚI (28/12/2026) – duyệt link mới → mở mã QR; duyệt đổi đích thì không (QR giữ nguyên)
     } catch (e) {
       setLoi(loiThanThien(e));
     } finally {
