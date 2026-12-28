@@ -39,6 +39,7 @@ Chỉ dùng: `npx prisma migrate status`, `npx prisma migrate deploy`, `npx pris
 | `src/components/qr/MaQrChungModal.tsx` | **Mới** – hộp mã QR dùng chung (hộp QR cũ của tài liệu họp giữ nguyên) |
 | `src/layout/AppSidebar.tsx` | Sửa (17/12/2026): menu *Tài liệu* (Tạo link tài liệu họp · Thư viện hướng dẫn · Link rút gọn), *Check list Giao ban*, bỏ *Tài liệu hướng dẫn*, *Tạo mã QR* trỏ về `sytvl.pages.dev/tao-ma-qr/`, *Quản trị → Chờ duyệt* có số đỏ |
 | `src/lib/actions/cho-duyet.ts` | **Mới** – đếm việc chờ duyệt cho chấm đỏ ở menu (chỉ đọc, chỉ admin) |
+| `src/components/tai-lieu/TaiLieuBoard.tsx`, `src/components/thu-vien/ThuVienBoard.tsx`, `src/components/link-rut-gon/LinkRutGonBoard.tsx` | Sửa (17/12/2026 chiều, 1 dòng MỚI mỗi file): tải lại danh sách xong thì báo menu cập nhật số đỏ |
 | `docs/HUONG-DAN-THU-VIEN-LINK.md`, `docs/GO-BO-THU-VIEN-LINK.sql` | **Mới** – tài liệu này + lệnh gỡ bỏ |
 
 ### Trang công khai (`D:\code\tai-lieu-syt`)
@@ -56,6 +57,10 @@ Chỉ dùng: `npx prisma migrate status`, `npx prisma migrate deploy`, `npx pris
 | `src/app/tai-lieu/huong-dan/`, `src/app/tai-lieu/ky-thuat/`, `src/app/khung/thu-vien/`, `src/app/khung/trinh-chieu-thu-vien/`, `src/app/khung/link/` | **Mới** – trang / khung trang |
 | `README.md` | Sửa: thêm đường dẫn mới |
 | `src/components/TaoMaQr.tsx`, `src/app/tao-ma-qr/page.tsx` | **Mới (17/12/2026)** – tiện ích *Tạo mã QR* `sytvl.pages.dev/tao-ma-qr/` (menu *Tiện ích → Tạo mã QR*): mã vẽ ngay trên trình duyệt, không gọi API, không lưu gì; tải PNG 1.000/2.000/4.000 px hoặc SVG; ô tick *Chèn logo Sở Y tế* (mức sửa lỗi H, logo lấy từ `/logo-syt.svg`) |
+| `src/components/DauTrang.tsx` | Sửa (17/12/2026 chiều): thêm nhóm menu *Tiện ích ▾* (Tạo mã QR), bỏ dòng mô tả dưới mục menu |
+| `src/lib/cau-hinh.ts`, `worker/index.ts`, `public/og-syt.jpg` | Sửa (17/12/2026 chiều): tên trang **"Cổng tài liệu Sở Y tế"**, ảnh xem trước Zalo/Facebook làm lại |
+| `public/fonts/*` (8 file woff2 + `OFL.txt`), `src/app/globals.css`, `src/app/layout.tsx`, `public/_headers` | **Mới / sửa (17/12/2026 chiều)**: phông Be Vietnam Pro tự lưu trên trang (không gọi Google), lưu đệm 1 năm |
+| `src/components/TrangChu.tsx`, `BannerMoiDang.tsx`, `ui.tsx`, `DanhSachLoai.tsx` | Sửa (17/12/2026 chiều): trang chủ thay dải số liệu + 3 khu theo loại bằng khu *Mới cập nhật* có tab; nhãn chữ trên thẻ / hàng / khung 7 ngày tới đổi thành icon; banner điện thoại thấp hơn |
 | `src/app/layout.tsx`, `src/lib/cau-hinh.ts` | Sửa (17/12/2026): chân trang *Hỗ trợ kỹ thuật: Nguyễn Hoàng Huệ \| SĐT: 078.789.5345* (sửa trong `HO_TRO_KY_THUAT`) |
 | `DanhSachLoai.tsx`, `DanhSachThuVien.tsx`, `ChiTietThuVien.tsx`, `TrangLink.tsx`, `lib/thong-bao.ts` | Sửa (17/12/2026): bỏ các dòng gợi ý thừa ("gõ không dấu…", "VD: …"), rút gọn thông báo; trang QR không gọi `/api/thong-bao-chay` |
 
@@ -117,7 +122,7 @@ Commit và push từ `D:\SYT\qlcv` như mọi lần. `yarn.lock` không đổi. 
 cd D:\code\tai-lieu-syt
 npm run build
 git add .
-git commit -m "Thu vien huong dan, link rut gon /r/, luot xem, ban do"
+git commit -m "Thu vien huong dan, link rut gon /r/, luot xem, ban do, giao dien moi"
 git push
 ```
 

@@ -388,9 +388,12 @@ function BoardContent({ tabDau }: { tabDau?: string }) {
           goc={goc}
           onClose={() => setMoForm(null)}
           onDaLuu={(kq) => {
+            // MỚI (28/12/2026) – link VỪA chạy (tạo mới / nháp → chạy) thì mở luôn hộp mã QR có logo để tải; sửa link đang chạy thì không mở
+            const vuaChay = kq.trangThai === "DA_DANG" && !(moForm.kieu === "sua" && moForm.row.trangThai === "DA_DANG");
             setMoForm(null);
             show("success", "Đã lưu", kq.thongBao);
             taiLai();
+            if (vuaChay) moVoiBanMoi(kq.id, setQr);
           }}
         />
       )}
@@ -401,10 +404,12 @@ function BoardContent({ tabDau }: { tabDau?: string }) {
           row={duyet}
           goc={goc}
           onClose={() => setDuyet(null)}
-          onXong={(tb) => {
+          onXong={(tb, moQr) => {
+            const id = duyet.id;
             setDuyet(null);
             show("success", "Xong", tb);
             taiLai();
+            if (moQr) moVoiBanMoi(id, setQr); // MỚI (28/12/2026) – duyệt link mới xong → mở luôn hộp mã QR
           }}
         />
       )}
