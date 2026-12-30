@@ -5,7 +5,7 @@ import { useClickOutside } from "@/hooks/useClickOutside";
 import {
   getCurrentWeekInfo,
   getWeekDateRangeLabel,
-  getTuanOptions,
+  getTuanOptionsXuyenNam,
   isoWeeksInYear,
   parseTuanOptionValue,
 } from "@/lib/week";
@@ -26,8 +26,8 @@ export default function WeekSelect({
 
   // Bỏ dropdown "Năm" riêng — chỉ còn 1 dropdown "Tuần" duy nhất. Danh sách tuần lấy theo năm đang
   // xem (draftNam) và tự nối thêm vài tuần đầu năm sau vào cuối, để vẫn xem/chọn được xuyên năm mà
-  // không cần chọn năm thủ công.
-  const tuanOptions = getTuanOptions(draftNam, { forwardExtraWeeksNextYear: 12 });
+  // không cần chọn năm thủ công. [SỬA 29/12/2026] có thêm các tuần của năm trước.
+  const tuanOptions = getTuanOptionsXuyenNam(draftNam);
 
   function openPanel() {
     setDraftNam(nam);

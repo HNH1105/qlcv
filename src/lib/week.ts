@@ -62,7 +62,9 @@ export function getWeekDateRangeLabel(nam: number, tuan: number): string {
 }
 
 export function getCurrentWeekInfo(): { nam: number; tuan: number } {
-  const { week, year } = getISOWeek(new Date());
+  // [SỬA 29/12/2026] Tính theo ngày trên lịch VIỆT NAM (trước: new Date() theo giờ của máy đang chạy —
+  // máy chủ chạy giờ UTC nên từ 0h đến 7h sáng Thứ 2 vẫn tính là tuần cũ, sai cả năm ở sáng 04/01/2027).
+  const { week, year } = getISOWeek(ngayLichVN());
   return { nam: year, tuan: week };
 }
 
@@ -121,8 +123,9 @@ export function isTrongKhungSuaFull(
 // (giờ của môi trường đang chạy hàm này) — CHỈ dùng để ẩn/hiện nút Xoá ở client cho gọn; chốt chặn
 // THẬT SỰ nằm ở server action xoaKeHoachBaoCao (ke-hoach.ts), tự so sánh lại y hệt cách này.
 export function isCungNgayHomNay(d: Date | string): boolean {
-  const date = typeof d === "string" ? new Date(d) : d;
-  const now = new Date();
+  // [SỬA 29/12/2026] So theo ngày trên lịch Việt Nam, giống nhau ở trình duyệt và máy chủ.
+  const date = ngayLichVN(typeof d === "string" ? new Date(d) : d);
+  const now = ngayLichVN();
   return (
     date.getFullYear() === now.getFullYear() &&
     date.getMonth() === now.getMonth() &&
@@ -179,4 +182,72 @@ export function getTuanOptions(
 export function parseTuanOptionValue(value: string): { nam: number; tuan: number } {
   const [namStr, tuanStr] = value.split("-");
   return { nam: Number(namStr), tuan: Number(tuanStr) };
+}
+
+// ==========================================================================================
+// ==========   [MỚI 29/12/2026] NGÀY THEO GIỜ VIỆT NAM + CHỌN TUẦN XUYÊN NĂM   ==============
+// ==========================================================================================
+// Bổ sung khi rà soát chuyển năm 2026 → 2027. Năm 2026 có 53 tuần: Tuần 53/2026 = 28/12/2026 –
+// 03/01/2027, Tuần 1/2027 bắt đầu Thứ 2 ngày 04/01/2027.
+const LECH_GIO_VN_MS = 7 * 60 * 60 * 1000;
+
+/** Ngày trên lịch Việt Nam của thời điểm `d` (mặc định: bây giờ), không phụ thuộc múi giờ của máy.
+ *  CHỈ dùng phần năm/tháng/ngày của kết quả (getFullYear/getMonth/getDate). */
+export function ngayLichVN(d: Date = new Date()): Date {
+  const vn = new Date(d.getTime() + LECH_GIO_VN_MS);
+  return new Date(vn.getUTCFullYear(), vn.getUTCMonth(), vn.getUTCDate());
+}
+
+/** Hôm nay theo giờ Việt Nam, dạng "yyyy-mm-dd" — dùng làm ngày mặc định cho ô chọn ngày. */
+export function homNayVNChuoi(): string {
+  return new Date(Date.now() + LECH_GIO_VN_MS).toISOString().slice(0, 10);
+}
+
+/** Đã quá hạn chưa. Hạn là cột chỉ có ngày (00:00 UTC của ngày đó) → hết ngày hạn mới tính quá hạn.
+ *  Trước đây so thẳng với giờ hiện tại nên từ 7h sáng CHÍNH NGÀY HẠN đã bị tô đỏ. */
+export function daQuaHan(han: Date | string | null | undefined): boolean {
+  if (!han) return false;
+  return new Date(han).toISOString().slice(0, 10) < homNayVNChuoi();
+}
+
+// Năm hệ thống bắt đầu có dữ liệu — không liệt kê các tuần của năm trước mốc này.
+const NAM_BAT_DAU_DU_LIEU = 2026;
+
+/** Danh sách tuần cho ô chọn, có cả NĂM TRƯỚC (getTuanOptions chỉ có năm đang xem + đầu năm sau, nên
+ *  sang 2027 là không chọn lại được các tuần của 2026). Tuần khác năm hiện tại có ghi rõ năm.
+ *  - Mặc định: năm trước + năm đang xem + 12 tuần đầu năm sau.
+ *  - toiTuanHienTai = true (dùng cho nhập Báo cáo): dừng ở tuần hiện tại, không có tuần tương lai. */
+export function getTuanOptionsXuyenNam(
+  namDangXem: number,
+  options?: { toiTuanHienTai?: boolean }
+): TuanOption[] {
+  const ht = getCurrentWeekInfo();
+  const toiHienTai = options?.toiTuanHienTai ?? false;
+  const tuNam = Math.min(namDangXem, Math.max(NAM_BAT_DAU_DU_LIEU, namDangXem - 1));
+  const denNam = toiHienTai ? ht.nam : namDangXem + 1;
+
+  const list: TuanOption[] = [];
+  for (let n = tuNam; n <= denNam; n++) {
+    let soTuan = isoWeeksInYear(n);
+    if (toiHienTai && n === ht.nam) soTuan = ht.tuan;
+    if (!toiHienTai && n === namDangXem + 1) soTuan = 12;
+    for (let t = 1; t <= soTuan; t++) {
+      list.push({ nam: n, tuan: t, label: n === ht.nam ? `Tuần ${t}` : `Tuần ${t} · ${n}`, value: `${n}-${t}` });
+    }
+  }
+  return list;
+}
+
+/** Tuần nằm trong tương lai thì đưa về tuần hiện tại (Báo cáo không nhập trước được). */
+export function khongVuotTuanHienTai(nam: number, tuan: number): { nam: number; tuan: number } {
+  const ht = getCurrentWeekInfo();
+  return nam > ht.nam || (nam === ht.nam && tuan > ht.tuan) ? ht : { nam, tuan };
+}
+
+/** Câu báo lỗi nếu năm đó không có tuần này (VD gõ Tuần 54/2026, Tuần 53/2027); null = hợp lệ. */
+export function loiTuanKhongCo(nam: number, tuan: number): string | null {
+  if (!Number.isInteger(nam) || nam < 2020 || nam > 2100) return "Năm không hợp lệ.";
+  const soTuan = isoWeeksInYear(nam);
+  if (Number.isInteger(tuan) && tuan >= 1 && tuan <= soTuan) return null;
+  return `Năm ${nam} chỉ có ${soTuan} tuần. Sau Tuần ${soTuan}/${nam} là Tuần 1/${nam + 1}.`;
 }

@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { LoaiGhiNhan } from "@prisma/client";
-import { getCurrentWeekInfo, getWeekDateRangeLabel, formatDateVN } from "@/lib/week";
+import { getCurrentWeekInfo, getWeekDateRangeLabel, formatDateVN, daQuaHan } from "@/lib/week";
 import { traCuuKeHoachBaoCao, type TraCuuRow } from "@/lib/actions/tra-cuu";
 import { getPhongList } from "@/lib/actions/danh-muc";
 import WeekSelect from "@/components/ca-nhan/WeekSelect";
@@ -393,7 +393,7 @@ function DanhSachMuc({
                 {r.hanXuLy && (
                   <span
                     className={`shrink-0 text-xs font-medium sm:ml-auto ${
-                      !r.daHoanThanh && new Date(r.hanXuLy) < new Date()
+                      !r.daHoanThanh && daQuaHan(r.hanXuLy)
                         ? "text-error-600"
                         : "text-gray-400"
                     }`}

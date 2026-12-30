@@ -12,9 +12,9 @@ import { submitKeHoachCaNhan } from "@/lib/actions/ke-hoach";
 import { getNhanVienList, getPhongList } from "@/lib/actions/danh-muc";
 import { useAuth } from "@/context/AuthContext";
 import {
-  getCurrentWeekInfo,
   getWeekDateRangeLabel,
-  getTuanOptions,
+  getTuanOptionsXuyenNam,
+  khongVuotTuanHienTai,
   parseTuanOptionValue,
 } from "@/lib/week";
 import { LoaiGhiNhan } from "@prisma/client";
@@ -99,8 +99,11 @@ export default function AddKeHoachBaoCaoModal({
     getPhongList().then(setDsPhong);
     // Mỗi lần mở modal, đưa tuần về đúng mặc định của board hiện tại (tránh giữ tuần đã chọn lần
     // trước nếu người dùng đã đổi rồi đóng modal mà không lưu).
-    setModalNam(nam);
-    setModalTuan(tuan);
+    // [SỬA 29/12/2026] Báo cáo: board đang xem tuần tương lai thì mặc định về tuần hiện tại — tuần tương
+    // lai không có trong danh sách nên ô chọn hiện 1 tuần khác với tuần thực sự được lưu.
+    const macDinh = isBaoCao ? khongVuotTuanHienTai(nam, tuan) : { nam, tuan };
+    setModalNam(macDinh.nam);
+    setModalTuan(macDinh.tuan);
     setChuyenThanhPhong(!isBaoCao);
     setShowPhoiHop(false);
     setSelectedPhoiHop([]);
@@ -117,12 +120,9 @@ export default function AddKeHoachBaoCaoModal({
   // - Kế hoạch: được lập cho tương lai, nên nối thêm vài tuần đầu năm sau (xử lý mốc cuối năm).
   // - Báo cáo: chỉ báo cáo việc đã/đang làm, không cho chọn tuần tương lai — giới hạn tới tuần
   //   hiện tại của năm hiện tại.
+  // [SỬA 29/12/2026] Cả 2 loại đều có thêm các tuần của năm trước (đầu năm còn bổ sung cho tuần cuối năm cũ).
   const tuanOptions = useMemo(() => {
-    if (isBaoCao) {
-      const { nam: namHT, tuan: tuanHT } = getCurrentWeekInfo();
-      return getTuanOptions(namHT, { maxTuan: tuanHT });
-    }
-    return getTuanOptions(modalNam, { forwardExtraWeeksNextYear: 12 });
+    return getTuanOptionsXuyenNam(modalNam, { toiTuanHienTai: isBaoCao });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isBaoCao, modalNam, isOpen]);
 
@@ -256,7 +256,7 @@ export default function AddKeHoachBaoCaoModal({
             cả hàng, dùng chung cho hàng thay vì lồng riêng trong cột Tuần như trước, vì lồng riêng
             làm cột Tuần cao hơn hẳn 2 cột kia, khiến items-end canh lệch, nhìn rất khó chịu). */}
         <div className="flex flex-wrap items-end gap-3">
-          <div className="w-[140px] shrink-0">
+          <div className="w-[165px] shrink-0">
             <Label>Tuần</Label>
             <select
               value={`${modalNam}-${modalTuan}`}

@@ -12,6 +12,7 @@ import { useNavProgress } from "@/components/providers/NavProgressProvider";
 import { useAuth } from "@/context/AuthContext";
 import { getPhongList, getNhanVienList } from "@/lib/actions/danh-muc";
 import { taoNhiemVu } from "@/lib/actions/nhiem-vu";
+import { homNayVNChuoi } from "@/lib/week";
 import { MucDoUuTien, TanSuatNhac } from "@prisma/client";
 import ToastProvider, { useToast } from "@/components/ca-nhan/ToastProvider";
 
@@ -66,7 +67,7 @@ function NoiDungForm({
   const [vanBanLienQuan, setVanBanLienQuan] = useState("");
   const [linkFile, setLinkFile] = useState("");
   const [nguoiGiaoId, setNguoiGiaoId] = useState("");
-  const [ngayGiao, setNgayGiao] = useState(new Date().toISOString().slice(0, 10));
+  const [ngayGiao, setNgayGiao] = useState(homNayVNChuoi());
 
   const [phongChuTriId, setPhongChuTriId] = useState(isLDPhong ? user?.maPhong ?? "" : phongMacDinh ?? "");
   const [nguoiXuLyChinhId, setNguoiXuLyChinhId] = useState("");

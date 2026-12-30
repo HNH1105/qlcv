@@ -78,7 +78,9 @@ export default function NhiemVuTraCuuBoard() {
       // Tính theo GIỜ MÁY NGƯỜI DÙNG và lấy TRỌN NGÀY: từ 00:00 ngày bắt đầu đến 23:59:59 ngày kết
       // thúc (trước đây new Date("yyyy-mm-dd") = 00:00 giờ UTC, làm rơi mất các nhiệm vụ giao trong
       // ngày cuối của khoảng lọc).
-      tuNgay: tuNgay ? new Date(`${tuNgay}T00:00:00`) : undefined,
+      // [SỬA 29/12/2026] Lọc theo Hạn xử lý (cột chỉ có ngày, không có giờ) thì gửi đúng ngày: 00:00 giờ VN =
+      // 17:00 UTC hôm trước, nên lọc từ 01/01/2027 vẫn dính cả nhiệm vụ hạn 31/12/2026.
+      tuNgay: tuNgay ? new Date(theoLoaiNgay === "hanXuLy" ? tuNgay : `${tuNgay}T00:00:00`) : undefined,
       denNgay: denNgay ? new Date(`${denNgay}T23:59:59.999`) : undefined,
       theoLoaiNgay,
       phongChuTriId: phongChuTriId || undefined,

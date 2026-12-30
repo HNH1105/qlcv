@@ -20,7 +20,7 @@ import ChiTietModal from "./ChiTietModal";
 import ConfirmDialog from "./ConfirmDialog";
 import { ProgressStrip } from "./ProgressBar";
 import { useToast } from "./ToastProvider";
-import { formatDateTimeVN, formatDateVN, isTrongKhungSuaFull, isCungNgayHomNay } from "@/lib/week";
+import { formatDateTimeVN, formatDateVN, isTrongKhungSuaFull, isCungNgayHomNay, daQuaHan } from "@/lib/week";
 import { LoaiGhiNhan } from "@prisma/client";
 
 type ConfirmAction =
@@ -300,7 +300,7 @@ export default function KeHoachBaoCaoItemCard({
               {isKeHoach && row.hanXuLy && (
                 <p
                   className={`text-xs font-medium ${
-                    !row.daHoanThanh && new Date(row.hanXuLy) < new Date()
+                    !row.daHoanThanh && daQuaHan(row.hanXuLy)
                       ? "text-error-600"
                       : "text-gray-500 dark:text-gray-400"
                   }`}

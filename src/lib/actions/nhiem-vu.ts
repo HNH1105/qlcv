@@ -3,6 +3,7 @@
 import { z } from "zod";
 import { prisma, type PrismaTx } from "@/lib/prisma";
 import { requireSession } from "@/lib/auth/session";
+import { mocThoiGianVN } from "@/lib/nhac-viec/moc-thoi-gian";
 import { validateTransition } from "@/lib/nhiem-vu/state-machine";
 import { taoThongBaoTrongTx, taoThongBaoNhieuNguoiTrongTx } from "@/lib/nhiem-vu/thong-bao-helper";
 import {
@@ -828,15 +829,17 @@ export async function xoaSubTask(subTaskId: number) {
 // PHASE 5 — NHẮC ĐỊNH KỲ
 // ------------------------------------------------------------------------------------------
 
-function addThangGiuNgay(date: Date, soThang: number): Date {
+// [SỬA 29/12/2026] ngayGoc = ngày trong tháng của "Ngày bắt đầu nhắc". Trước đây lấy theo đợt vừa xong nên
+// nhắc ngày 31 hằng tháng bị trôi: 31/01 → 28/02 → 28/03 → 28/04… (đúng: 31/01 → 28/02 → 31/03 → 30/04).
+function addThangGiuNgay(date: Date, soThang: number, ngayGoc?: number): Date {
   const nam = date.getUTCFullYear();
   const thang = date.getUTCMonth();
-  const ngay = date.getUTCDate();
+  const ngay = ngayGoc ?? date.getUTCDate();
   const ngayCuoiThangDich = new Date(Date.UTC(nam, thang + soThang + 1, 0)).getUTCDate();
   return new Date(Date.UTC(nam, thang + soThang, Math.min(ngay, ngayCuoiThangDich)));
 }
 
-function tinhNgayNhacTiepTheo(tuNgay: Date, tanSuat: TanSuatNhac): Date {
+function tinhNgayNhacTiepTheo(tuNgay: Date, tanSuat: TanSuatNhac, ngayGoc?: number): Date {
   switch (tanSuat) {
     case "HANG_TUAN": {
       const d = new Date(tuNgay);
@@ -844,11 +847,11 @@ function tinhNgayNhacTiepTheo(tuNgay: Date, tanSuat: TanSuatNhac): Date {
       return d;
     }
     case "HANG_THANG":
-      return addThangGiuNgay(tuNgay, 1);
+      return addThangGiuNgay(tuNgay, 1, ngayGoc);
     case "HANG_QUY":
-      return addThangGiuNgay(tuNgay, 3);
+      return addThangGiuNgay(tuNgay, 3, ngayGoc);
     case "HANG_NAM":
-      return addThangGiuNgay(tuNgay, 12);
+      return addThangGiuNgay(tuNgay, 12, ngayGoc);
   }
 }
 
@@ -869,7 +872,7 @@ export async function hoanThanhDotDinhKy(nhiemVuId: number) {
   const moc = nv.ngayNhacTiepTheo ?? nv.ngayBatDauNhac;
   if (!moc) throw new Error("Thiếu ngày bắt đầu nhắc, không tính được đợt tiếp theo.");
 
-  const ngayNhacMoi = tinhNgayNhacTiepTheo(moc, nv.tanSuatNhac);
+  const ngayNhacMoi = tinhNgayNhacTiepTheo(moc, nv.tanSuatNhac, nv.ngayBatDauNhac?.getUTCDate());
   const vuotHan = nv.ngayKetThucNhac ? ngayNhacMoi.getTime() > nv.ngayKetThucNhac.getTime() : false;
   const soDotMoi = nv.soDotDaXong + 1;
 
@@ -905,8 +908,6 @@ export async function hoanThanhDotDinhKy(nhiemVuId: number) {
 // PHASE 7 — DASHBOARD
 // ------------------------------------------------------------------------------------------
 
-const SO_NGAY_CANH_BAO = 3;
-
 export type CanhBaoRow = {
   id: number;
   tieuDe: string;
@@ -922,10 +923,8 @@ function phamViTheoQuyen(session: { quyen: string; maPhong: string; maNV: string
 
 export async function getCanhBaoHanNhiemVu(): Promise<CanhBaoRow[]> {
   const session = await requireSession();
-  const homNay = new Date();
-  homNay.setHours(0, 0, 0, 0);
-  const moc = new Date(homNay);
-  moc.setDate(moc.getDate() + SO_NGAY_CANH_BAO);
+  // [SỬA 29/12/2026] Hôm nay / mốc sắp đến hạn (3 ngày) theo giờ Việt Nam — cùng mốc với trang Nhắc việc
+  const { homNay, mocSapDenHan: moc } = mocThoiGianVN();
   const phamVi = phamViTheoQuyen(session);
 
   const [sapHan, quaHan, dinhKySapNhac] = await Promise.all([
@@ -977,8 +976,7 @@ export async function getThongKeTongQuan(): Promise<ThongKeTongQuan> {
     select: { trangThai: true, hanXuLy: true, phongChuTriId: true, phongChuTri: { select: { tenPhong: true } } },
   });
 
-  const homNay = new Date();
-  homNay.setHours(0, 0, 0, 0);
+  const { homNay } = mocThoiGianVN(); // [SỬA 29/12/2026] hôm nay theo giờ Việt Nam
 
   const theoTrangThai: Partial<Record<TrangThaiNhiemVu, number>> = {};
   let soQuaHan = 0;
@@ -1052,8 +1050,7 @@ export async function traCuuNhiemVu(params: TraCuuParams): Promise<{ rows: Nhiem
   }
 
   if (params.chiQuaHan) {
-    const homNay = new Date();
-    homNay.setHours(0, 0, 0, 0);
+    const { homNay } = mocThoiGianVN(); // [SỬA 29/12/2026] hôm nay theo giờ Việt Nam
     where.hanXuLy = { ...(where.hanXuLy ?? {}), lt: homNay };
     where.trangThai = { notIn: ["HOANTHANH", "HUY"] };
   } else if (params.trangThai) {

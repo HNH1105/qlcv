@@ -12,7 +12,7 @@ import Button from "@/components/ui/button/Button";
 import DatePicker from "@/components/form/date-picker";
 import { Table, TableBody, TableCell, TableHeader, TableRow } from "@/components/ui/table";
 import Pagination from "@/components/nhiem-vu/Pagination";
-import { getCurrentWeekInfo, formatDateVN } from "@/lib/week";
+import { getCurrentWeekInfo, formatDateVN, homNayVNChuoi, loiTuanKhongCo } from "@/lib/week";
 import { getCuocHopGiaoBanListPhanTrang, taoCuocHopGiaoBan } from "@/lib/actions/giao-ban";
 
 type Rows = Awaited<ReturnType<typeof getCuocHopGiaoBanListPhanTrang>>["rows"];
@@ -179,7 +179,7 @@ function TaoCuocHopModal({ isOpen, onClose, onCreated }: { isOpen: boolean; onCl
     if (!isOpen) return;
     setNam(namHienTai);
     setTuan(tuanHienTai);
-    setNgayHop(new Date().toISOString().slice(0, 10));
+    setNgayHop(homNayVNChuoi());
     setDateKey((k) => k + 1);
     setError(null);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -187,6 +187,9 @@ function TaoCuocHopModal({ isOpen, onClose, onCreated }: { isOpen: boolean; onCl
 
   async function handleSave() {
     if (!ngayHop) return setError("Vui lòng chọn ngày họp.");
+    // [MỚI 29/12/2026] Chặn gõ tuần không có thật (VD Tuần 54/2026 thay vì Tuần 1/2027)
+    const loiTuan = loiTuanKhongCo(nam, tuan);
+    if (loiTuan) return setError(loiTuan);
     setIsSubmitting(true);
     setError(null);
     try {

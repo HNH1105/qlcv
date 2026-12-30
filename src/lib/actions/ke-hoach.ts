@@ -4,7 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { requireSession } from "@/lib/auth/session";
 import { revalidatePath } from "next/cache";
 import { LoaiGhiNhan } from "@prisma/client";
-import { isTrongKhungSuaFull } from "@/lib/week";
+import { isTrongKhungSuaFull, isCungNgayHomNay } from "@/lib/week";
 
 // ==========================================================================================
 // ====================                  ĐỌC THÊM                        =================
@@ -568,13 +568,9 @@ export async function xoaKeHoachBaoCao(id: number) {
     throw new Error("Bạn chỉ được xoá dòng do chính mình nhập");
   }
 
-  const taoLuc = new Date(row.taoLuc);
-  const now = new Date();
-  const cungNgay =
-    taoLuc.getFullYear() === now.getFullYear() &&
-    taoLuc.getMonth() === now.getMonth() &&
-    taoLuc.getDate() === now.getDate();
-  if (!cungNgay) {
+  // [SỬA 29/12/2026] So theo ngày giờ Việt Nam (trước: giờ máy chủ UTC — dòng nhập trước 7h sáng thì sau 7h
+  // không xoá được dù vẫn trong ngày).
+  if (!isCungNgayHomNay(row.taoLuc)) {
     throw new Error("Chỉ được xoá trong đúng ngày vừa nhập — dòng này đã qua ngày khác");
   }
 

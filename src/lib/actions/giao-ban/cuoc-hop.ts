@@ -3,6 +3,7 @@
 
 import { prisma } from "@/lib/prisma";
 import { requireSession } from "@/lib/auth/session";
+import { loiTuanKhongCo } from "@/lib/week";
 
 export async function getCuocHopGiaoBanList() {
   await requireSession();
@@ -65,6 +66,8 @@ export async function getCuocHopGiaoBanListPhanTrang(input: { trang: number; soD
 export async function taoCuocHopGiaoBan(nam: number, tuan: number, ngayHop: Date) {
   const session = await requireSession();
   if (!session.isAdmin) throw new Error("Chỉ Admin mới được tạo cuộc giao ban mới.");
+  const loiTuan = loiTuanKhongCo(nam, tuan); // [MỚI 29/12/2026]
+  if (loiTuan) throw new Error(loiTuan);
 
   const existed = await prisma.cuocHopGiaoBan.findUnique({ where: { nam_tuan: { nam, tuan } } });
   if (existed) throw new Error(`Tuần ${tuan}/${nam} đã có cuộc giao ban.`);

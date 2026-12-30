@@ -3,6 +3,7 @@
 
 import { prisma } from "@/lib/prisma";
 import { requireSession } from "@/lib/auth/session";
+import { mocThoiGianVN } from "@/lib/nhac-viec/moc-thoi-gian";
 
 export type KeHoachThongKe = {
   tongSo: number;
@@ -12,8 +13,7 @@ export type KeHoachThongKe = {
 };
 
 function tinhThongKe(rows: { daHoanThanh: boolean; hanXuLy: Date | null }[]): KeHoachThongKe {
-  const homNay = new Date();
-  homNay.setHours(0, 0, 0, 0);
+  const { homNay } = mocThoiGianVN(); // [SỬA 29/12/2026] hôm nay theo giờ Việt Nam
 
   let chuaXuLy = 0;
   let chuaXuLyQuaHan = 0;

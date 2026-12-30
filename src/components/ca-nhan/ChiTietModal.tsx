@@ -1,7 +1,7 @@
 "use client";
 
 import { Modal } from "@/components/ui/modal";
-import { formatDateTimeVN, formatDateVN } from "@/lib/week";
+import { formatDateTimeVN, formatDateVN, daQuaHan } from "@/lib/week";
 import type { KeHoachRow } from "@/lib/actions/ke-hoach";
 import { LoaiGhiNhan } from "@prisma/client";
 import ProgressBar from "./ProgressBar";
@@ -101,7 +101,7 @@ export default function ChiTietModal({
               <p className="mb-1 font-medium text-gray-500 dark:text-gray-400">Hạn xử lý</p>
               <p
                 className={
-                  !row.daHoanThanh && new Date(row.hanXuLy) < new Date()
+                  !row.daHoanThanh && daQuaHan(row.hanXuLy)
                     ? "font-medium text-error-600"
                     : "text-gray-800 dark:text-white/90"
                 }
