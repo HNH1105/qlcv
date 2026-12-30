@@ -3,7 +3,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { formatDateVN } from "@/lib/week";
+import { formatDateVN, daQuaHan } from "@/lib/week";
 import { useAuth } from "@/context/AuthContext";
 import { tinhQuyenClient } from "@/lib/giao-ban/quyen-client";
 import { UuTienGiaoBanBadge } from "./GiaoBanBadges";
@@ -166,7 +166,7 @@ export default function GiaoBanTable({
             {rows.map((r, idx) => {
               const quyen = tinhQuyenClient(user, r.phongXuLy.maPhong);
               const coTheCheck = dangMo && quyen.danhDauHoanThanh;
-              const quaHan = !r.daKetThuc && new Date(r.hanHoanThanh) < new Date();
+              const quaHan = !r.daKetThuc && daQuaHan(r.hanHoanThanh);
               const dangGui = dangGuiIds?.has(r.id) ?? false;
               const tenChuyenVien = r.nguoiXuLys.map((x) => x.nhanVien.hoTen);
               // Tô đỏ ghi chú cả khi ĐÃ xác nhận chuyển tuần (duocChuyenThanh != null) LẪN khi

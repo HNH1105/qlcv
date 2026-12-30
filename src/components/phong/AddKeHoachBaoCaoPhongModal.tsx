@@ -14,7 +14,7 @@ import {
   getCurrentWeekInfo,
   getNextWeekInfo,
   getWeekDateRangeLabel,
-  getTuanOptions,
+  getTuanOptionsXuyenNam,
   parseTuanOptionValue,
 } from "@/lib/week";
 import { LoaiGhiNhan } from "@prisma/client";
@@ -105,8 +105,8 @@ export default function AddKeHoachBaoCaoPhongModal({
   }, [isOpen]);
 
   const tuanOptions = useMemo(() => {
-    if (isBaoCao) return getTuanOptions(namHienTai, { maxTuan: tuanHienTai });
-    return getTuanOptions(modalNam, { forwardExtraWeeksNextYear: 12 });
+    // [SỬA 29/12/2026] Có thêm các tuần của năm trước.
+    return getTuanOptionsXuyenNam(modalNam, { toiTuanHienTai: isBaoCao });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isBaoCao, modalNam, isOpen]);
 
@@ -220,7 +220,7 @@ export default function AddKeHoachBaoCaoPhongModal({
           AddKeHoachBaoCaoModal.tsx (bản cá nhân), áp dụng y hệt ở đây. */}
       <div className="max-h-[65vh] space-y-5 overflow-y-auto pr-1">
         <div className="flex flex-wrap items-end gap-3">
-          <div className="w-[140px] shrink-0">
+          <div className="w-[165px] shrink-0">
             <Label>Tuần</Label>
             <select
               value={`${modalNam}-${modalTuan}`}
